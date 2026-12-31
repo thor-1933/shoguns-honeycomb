@@ -14,6 +14,10 @@ const homeCostumeBadge = document.getElementById('home-costume-badge');
 const homeMusicPill = document.getElementById('home-music-pill');
 const homeEqBars = document.getElementById('home-eq-bars');
 const homeMusicLabel = document.getElementById('home-music-label');
+const homeFsPill = document.getElementById('home-fs-pill');
+const hudFsBtn = document.getElementById('hud-fs-btn');
+const rotateOverlay = document.getElementById('rotate-overlay');
+const rotateFsBtn = document.getElementById('rotate-fs-btn');
 
 const gamesOverlay = document.getElementById('games-overlay');
 const gamesBackBtn = document.getElementById('games-back-btn');
@@ -472,9 +476,45 @@ const input = new InputController({
   onCameraDelta: (dx, dy) => engine.rotateCamera(dx, dy),
 });
 
+async function enterFullscreenLandscape() {
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      await el.requestFullscreen();
+    } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch {}
+  engine.resize();
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } else {
+    enterFullscreenLandscape();
+  }
+}
+
+function updateOrientationPrompt() {
+  const isTouch = input.mode === 'touch';
+  const isPortrait = window.innerHeight > window.innerWidth;
+  rotateOverlay.classList.toggle('hidden', !(isTouch && isPortrait));
+  engine.resize();
+}
+
+homeFsPill.addEventListener('click', () => toggleFullscreen());
+hudFsBtn.addEventListener('click', () => toggleFullscreen());
+rotateFsBtn.addEventListener('click', () => enterFullscreenLandscape());
+
 function launchMode(mId) {
   clearAutoNext();
   input.reset();
+  if (input.mode === 'touch') enterFullscreenLandscape();
   if (!unlockedModes[mId]) mId = 'easy';
   selectedMode = mId;
   modeCards.forEach((c) => c.classList.toggle('active', c.dataset.mode === mId));
@@ -738,7 +778,12 @@ function unlockMenuAudioOnce() {
 window.addEventListener('pointerdown', unlockMenuAudioOnce);
 window.addEventListener('keydown', unlockMenuAudioOnce);
 
-window.addEventListener('resize', () => engine.resize());
+window.addEventListener('resize', updateOrientationPrompt);
+window.addEventListener('orientationchange', () => setTimeout(updateOrientationPrompt, 120));
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', updateOrientationPrompt);
+}
+updateOrientationPrompt();
 
 let lastTime = performance.now();
 function loop(now) {
