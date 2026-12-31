@@ -760,6 +760,50 @@ export class GameShowAudio {
     lfo.stop(now + 0.34);
   }
 
+  /**
+   * Crisp rising-pitch arcade Golden Coin chime (pitches up with combo!)
+   */
+  playCoinPickup(combo = 1) {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    const mult = 1 + Math.min(6, combo - 1) * 0.08;
+    for (const [f, off] of [[987.77 * mult, 0], [1318.51 * mult, 0.055]]) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.2, now + off + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.16);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now + off);
+      osc.stop(now + off + 0.18);
+    }
+  }
+
+  /**
+   * Punchy "CLOSE CALL! +5 COINS" arcade combo fanfare when juking a clumsy Guard!
+   */
+  playCloseCall() {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    [587.33, 880, 1174.66].forEach((freq, i) => {
+      const t0 = now + i * 0.05;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.22, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t0);
+      osc.stop(t0 + 0.24);
+    });
+  }
+
   playTossLaunch() {
     if (!this._ready()) return;
     const now = this.ctx.currentTime;
