@@ -19,6 +19,27 @@
   <body>
     <canvas id="game-canvas"></canvas>
 
+    <!-- MOBILE PORTRAIT ROTATE + FULLSCREEN PROMPT -->
+    <div id="rotate-overlay" class="rotate-overlay hidden">
+      <div class="jp-board rotate-board">
+        <div class="festival-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <svg class="rotate-phone-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <rect x="24" y="10" width="32" height="58" rx="6" fill="#2b170c" stroke="#ffcf33" stroke-width="3.5"/>
+          <rect x="28" y="17" width="24" height="42" rx="2" fill="#4eb8ff"/>
+          <circle cx="40" cy="63" r="2.5" fill="#ffcf33"/>
+        </svg>
+        <h2 class="settings-title" style="margin:6px 0 4px;">ROTATE YOUR PHONE</h2>
+        <p class="rules-text" style="text-align:center;margin-bottom:14px;">
+          Play in <strong>Landscape Fullscreen</strong> for the best 3D view!
+        </p>
+        <button id="rotate-fs-btn" class="arcade-btn primary small-btn" type="button">
+          ENTER FULLSCREEN
+        </button>
+      </div>
+    </div>
+
     <!-- CAMERA-LENS MUD SPLAT OVERLAY (triggers on mud impact!) -->
     <div id="mud-lens-overlay" class="mud-lens-overlay hidden" aria-hidden="true">
       <svg class="lens-splat splat-1" viewBox="0 0 180 220">
@@ -123,10 +144,15 @@
           </button>
         </div>
 
-        <button id="home-music-pill" class="home-music-pill" type="button">
-          <span class="eq-bars" id="home-eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span id="home-music-label">TAP FOR SHOW MUSIC</span>
-        </button>
+        <div class="home-bottom-pills">
+          <button id="home-music-pill" class="home-music-pill" type="button">
+            <span class="eq-bars" id="home-eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="home-music-label">TAP FOR SHOW MUSIC</span>
+          </button>
+          <button id="home-fs-pill" class="home-music-pill fs-pill" type="button">
+            FULLSCREEN
+          </button>
+        </div>
       </div>
     </div>
 
@@ -823,6 +849,7 @@
             </span>
             <span id="mute-label">SFX</span>
           </button>
+          <button id="hud-fs-btn" class="tv-btn fs-hud-btn" type="button" aria-label="Toggle fullscreen">FS</button>
           <button id="menu-btn" class="tv-btn" type="button">Menu</button>
         </div>
       </div>
