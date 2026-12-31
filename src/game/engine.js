@@ -26,9 +26,10 @@ export const MODE_CONFIGS = {
     hexRadius: 2,
     hexR: 4.6,
     guardCount: 2,
-    patrolSpeed: 2.8,
-    chaseSpeed: 4.2,
-    whistlePause: 0.45,
+    patrolSpeed: 2.55,
+    chaseSpeed: 3.7,
+    whistlePause: 0.5,
+    clearCoins: 10,
     showBeacon: true,
     goldenExitDoor: true,
     extraLoopChance: 0.18,
@@ -43,9 +44,10 @@ export const MODE_CONFIGS = {
     hexRadius: 3,
     hexR: 4.7,
     guardCount: 2,
-    patrolSpeed: 3.4,
-    chaseSpeed: 4.85,
-    whistlePause: 0.28,
+    patrolSpeed: 3.1,
+    chaseSpeed: 4.35,
+    whistlePause: 0.34,
+    clearCoins: 20,
     showBeacon: false,
     goldenExitDoor: true,
     extraLoopChance: 0.12,
@@ -60,9 +62,10 @@ export const MODE_CONFIGS = {
     hexRadius: 3,
     hexR: 4.1,
     guardCount: 4,
-    patrolSpeed: 3.8,
-    chaseSpeed: 5.3,
-    whistlePause: 0.2,
+    patrolSpeed: 3.45,
+    chaseSpeed: 4.75,
+    whistlePause: 0.26,
+    clearCoins: 35,
     showBeacon: false,
     goldenExitDoor: false,
     extraLoopChance: 0.08,
@@ -92,6 +95,20 @@ export class HoneycombGameEngine {
     this.appearance = null;
     this.camSensitivity = 1.0;
     this.invertY = false;
+    this.cameraView = 'tp'; // 'tp' (3rd-person) | 'fp' (1st-person)
+    this.coins = [];
+    this.coinsEarned = 0;
+    this.coinCombo = 0;
+    this.coinComboTimer = 0;
+    this._coinGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12);
+    this._coinGeo.rotateZ(Math.PI / 2);
+    this._coinMat = new THREE.MeshStandardMaterial({
+      color: 0xffd238,
+      emissive: 0xff9900,
+      emissiveIntensity: 0.35,
+      roughness: 0.22,
+      metalness: 0.65,
+    });
     this.partyCannons = [];
     this.victoryBalloons = [];
     this._pendingTimeouts = [];
@@ -139,6 +156,10 @@ export class HoneycombGameEngine {
     this.smokeClouds = [];
     this.victoryBalloons = [];
     this.partyCannons = [];
+    this.coins = [];
+    this.coinsEarned = 0;
+    this.coinCombo = 0;
+    this.coinComboTimer = 0;
     this.cAbilityType = 'cam';
     this.cAbilityUsed = false;
     this.dashUsed = false;
@@ -187,12 +208,14 @@ export class HoneycombGameEngine {
       this._mudCrownGeo,
       this._mudBubbleGeo,
       this._mudRingGeo,
+      this._coinGeo,
     ]);
     const sharedMats = new Set([
       ...this._particleMats.values(),
       ...this._mudBlobMats,
       this._mudCrownMat,
       this._mudBubbleMat,
+      this._coinMat,
     ]);
     const sharedTextures = new Set(Object.values(this.textures || {}));
 
@@ -375,6 +398,15 @@ export class HoneycombGameEngine {
     this.invertY = Boolean(inv);
   }
 
+  setCameraView(view) {
+    this.cameraView = view === 'fp' ? 'fp' : 'tp';
+  }
+
+  toggleCameraView() {
+    this.cameraView = this.cameraView === 'fp' ? 'tp' : 'fp';
+    return this.cameraView;
+  }
+
   startMode(modeId = 'easy') {
     this._clearPendingTimeouts();
     const cfg = MODE_CONFIGS[modeId] || MODE_CONFIGS.easy;
@@ -409,6 +441,10 @@ export class HoneycombGameEngine {
     this.smokeClouds = [];
     this.victoryBalloons = [];
     this.partyCannons = [];
+    this.coins = [];
+    this.coinsEarned = 0;
+    this.coinCombo = 0;
+    this.coinComboTimer = 0;
     this.cAbilityType = cfg.id === 'easy' ? 'cam' : 'smoke';
     this.cAbilityUsed = false;
     this.dashUsed = false;
@@ -420,6 +456,7 @@ export class HoneycombGameEngine {
 
     this.maze = generateHoneycombMaze(cfg.hexRadius, cfg.hexR, cfg.extraLoopChance);
     this._build3DArena();
+    this._spawnMazeCoins();
 
     const contestantModel = createContestantModel(this.appearance || undefined);
     this.worldGroup.add(contestantModel.root);
@@ -855,6 +892,7 @@ export class HoneycombGameEngine {
     this._updateMudBubbles(dt);
     this._updateSmokeClouds(dt);
     this._updateVictoryBalloons(dt);
+    this._updateMazeCoins(dt);
 
     if (this.phase === 'menu') {
       // Live animated 3D Contestant & Guards sprinting + drifting Sakura petals + cinematic sweeping orbit!
@@ -1050,6 +1088,9 @@ export class HoneycombGameEngine {
       maxEscapes: this.modeCfg.escapes,
       doorsOpened: this.openedDoorIds.size,
       safeDoorsLeft: Math.max(0, this.modeCfg.safeFirstDoors - this.openedDoorIds.size),
+      coinsEarned: this.coinsEarned,
+      coinCombo: this.coinCombo,
+      cameraView: this.cameraView,
       phase: this.phase,
       struggleProgress: this.struggleTaps / this.struggleRequired,
       struggleTimeFrac: Math.max(0, this.struggleTimer / this.struggleMaxTime),
@@ -1687,6 +1728,22 @@ export class HoneycombGameEngine {
       p.yaw = Math.atan2(p.dashDirX, p.dashDirZ);
       this.audio.playDash();
       this._spawnParticles(p.x, 0.25, p.z, 0xffffff, 8, 2.5);
+
+      // GOOFY GUARD JUKE + CLOSE-CALL COMBO BONUS!
+      for (const g of this.guards) {
+        if (g.state === 'CHASE' || g.state === 'WHISTLE') {
+          const gd = Math.hypot(g.x - p.x, g.z - p.z);
+          if (gd < 3.0) {
+            g.state = 'STUNNED';
+            g.stunTimer = 1.35;
+            g.path = [];
+            this.coinsEarned += 5;
+            this.audio.playCloseCall();
+            this._spawnParticles(g.x, 1.5, g.z, 0xffe047, 12, 4.2);
+            this._showBanner('CLOSE CALL JUKE!! +5 COINS!', 1.7, 'win');
+          }
+        }
+      }
     }
 
     if (p.dashTimer > 0) {
@@ -1963,7 +2020,9 @@ export class HoneycombGameEngine {
         }
       } else if (g.state === 'CHASE') {
         if (g.path.length === 0) {
-          g.state = 'PATROL';
+          // Goofy clumsy Guard loses you and spins confused briefly before patrolling!
+          g.state = 'STUNNED';
+          g.stunTimer = 0.85;
           g.lastSeenCell = null;
         }
       }
@@ -2122,7 +2181,25 @@ export class HoneycombGameEngine {
       return;
     }
 
-    // Zero-allocation per-frame camera update!
+    // Toggle player mesh visibility for 1st-Person vs 3rd-Person (auto-shows in 3rd-person during Mud Toss / Victory!)
+    const useFirstPerson = this.cameraView === 'fp' && this.phase === 'playing' && this.peekTimer <= 0;
+    if (p && p.model) {
+      p.model.root.visible = !useFirstPerson && (p.invulnTimer <= 0 || Math.floor(this.time * 16) % 2 === 0);
+    }
+
+    if (useFirstPerson) {
+      // Immersive 1st-Person Eye-Level Camera inside the Honeycomb Chambers!
+      const bob = p.speed > 0.6 ? Math.abs(Math.sin(p.stride)) * 0.09 : 0;
+      const eyeY = (p.dashTimer > 0 ? 0.88 : 1.48) + bob;
+      const lookX = p.x - Math.sin(this.camYaw) * 6.0;
+      const lookZ = p.z - Math.cos(this.camYaw) * 6.0;
+      const lookY = eyeY - (this.camPitch - 0.34) * 3.2;
+      this.camera.position.set(p.x + shakeX * 0.4, eyeY + shakeY * 0.4, p.z);
+      this.camera.lookAt(lookX, lookY, lookZ);
+      return;
+    }
+
+    // Zero-allocation per-frame 3rd-person camera update!
     this._vPivot.set(p.x, 1.55, p.z);
     const desiredDist = this.phase === 'won' ? 6.2 : 4.8;
     this._vBackDir
@@ -2257,8 +2334,54 @@ export class HoneycombGameEngine {
     }
   }
 
+  _spawnMazeCoins() {
+    this.coins = [];
+    for (const c of this.maze.cellList) {
+      if (c === this.maze.startCell) continue;
+      // Place spinning 3D Golden Coins in ~65% of rooms!
+      if (Math.random() > 0.65 && c !== this.maze.exitCell) continue;
+      const mesh = new THREE.Mesh(this._coinGeo, this._coinMat);
+      const ox = (Math.random() - 0.5) * (this.maze.hexR * 0.65);
+      const oz = (Math.random() - 0.5) * (this.maze.hexR * 0.65);
+      mesh.position.set(c.x + ox, 0.95, c.z + oz);
+      this.worldGroup.add(mesh);
+      this.coins.push({ mesh, x: c.x + ox, z: c.z + oz, collected: false, phase: Math.random() * Math.PI * 2 });
+    }
+  }
+
+  _updateMazeCoins(dt) {
+    if (this.coinComboTimer > 0) {
+      this.coinComboTimer = Math.max(0, this.coinComboTimer - dt);
+      if (this.coinComboTimer <= 0) this.coinCombo = 0;
+    }
+    if (!this.coins || this.coins.length === 0) return;
+    const p = this.player;
+    for (let i = 0; i < this.coins.length; i++) {
+      const cn = this.coins[i];
+      if (cn.collected) continue;
+      cn.mesh.rotation.y += dt * 3.2;
+      cn.mesh.position.y = 0.92 + Math.sin(this.time * 4 + cn.phase) * 0.14;
+      if (this.phase === 'playing' && p && Math.hypot(p.x - cn.x, p.z - cn.z) < 0.95) {
+        cn.collected = true;
+        cn.mesh.visible = false;
+        this.coinCombo = Math.min(3, this.coinCombo + 1);
+        this.coinComboTimer = 3.6;
+        const gained = this.coinCombo;
+        this.coinsEarned += gained;
+        this.audio.playCoinPickup(this.coinCombo);
+        this._spawnParticles(cn.x, 1.0, cn.z, 0xffd238, 7, 3.2);
+        if (this.coinCombo >= 2) {
+          this._showBanner(`COIN COMBO ${this.coinCombo}X!! +${gained} COINS`, 1.1, 'win');
+        }
+      }
+    }
+  }
+
   _triggerVictory() {
     this.phase = 'won';
+    const clearBonus = this.modeCfg.clearCoins || 10;
+    const sBonus = this.elapsed < 22 ? 10 : 0;
+    this.coinsEarned += clearBonus + sBonus;
     this.audio.stopMusic();
     this.audio.playVictoryFanfare();
     this.screenShake = 0.24;
@@ -2268,7 +2391,7 @@ export class HoneycombGameEngine {
         if (this.phase === 'won') this._firePartyPoppers();
       }, 380)
     );
-    this._showBanner('PARTY TIME!! YOU ESCAPED SHOGUN\'S HONEYCOMB!', 4.0, 'win');
+    this._showBanner(`PARTY TIME!! +${clearBonus + sBonus} CLEAR COINS!`, 4.0, 'win');
     this._pendingTimeouts.push(
       setTimeout(() => {
         if (this.phase !== 'won') return;
@@ -2279,6 +2402,7 @@ export class HoneycombGameEngine {
           time: this.elapsed.toFixed(1),
           doorsOpened: this.openedDoorIds.size,
           escapesLeft: this.escapesLeft,
+          coinsEarned: this.coinsEarned,
           reason: `You conquered ${this.modeCfg.label} of Shogun's Honeycomb!`,
         });
       }, 2100)
@@ -2295,6 +2419,7 @@ export class HoneycombGameEngine {
       time: this.elapsed.toFixed(1),
       doorsOpened: this.openedDoorIds.size,
       escapesLeft: this.escapesLeft,
+      coinsEarned: this.coinsEarned,
       reason,
     });
   }
