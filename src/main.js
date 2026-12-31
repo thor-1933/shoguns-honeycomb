@@ -11,6 +11,11 @@ const homeCostumesBtn = document.getElementById('home-costumes-btn');
 const homeRecordsBtn = document.getElementById('home-records-btn');
 const homeSettingsBtn = document.getElementById('home-settings-btn');
 const homeCostumeBadge = document.getElementById('home-costume-badge');
+const homeCoinsText = document.getElementById('home-coins-text');
+const homeCoinGoal = document.getElementById('home-coin-goal');
+const hudCoinsVal = document.getElementById('hud-coins-val');
+const viewToggleBtn = document.getElementById('view-toggle-btn');
+const shareBtn = document.getElementById('share-btn');
 const homeMusicPill = document.getElementById('home-music-pill');
 const homeEqBars = document.getElementById('home-eq-bars');
 const homeMusicLabel = document.getElementById('home-music-label');
@@ -112,7 +117,7 @@ const mudSneakerSvg = document.getElementById('mud-sneaker-svg');
 const endTitle = document.getElementById('end-title');
 const endReason = document.getElementById('end-reason');
 const statTime = document.getElementById('stat-time');
-const statMode = document.getElementById('stat-mode');
+const statCoins = document.getElementById('stat-coins');
 const statDoors = document.getElementById('stat-doors');
 const nextBtn = document.getElementById('next-btn');
 const retryBtn = document.getElementById('retry-btn');
@@ -209,6 +214,27 @@ function loadRecords() {
     return JSON.parse(localStorage.getItem('shogun_records') || '{}');
   } catch {
     return {};
+  }
+}
+
+let totalCoins = Number(localStorage.getItem('shogun_coins') || '0') || 0;
+let lastRunSummary = null;
+
+function addCoins(amount) {
+  if (!amount || amount <= 0) return;
+  totalCoins += amount;
+  try {
+    localStorage.setItem('shogun_coins', String(totalCoins));
+  } catch {}
+  syncCoinsUI();
+}
+
+function syncCoinsUI() {
+  if (homeCoinsText) homeCoinsText.textContent = `${totalCoins} COINS`;
+  if (homeCoinGoal) {
+    if (totalCoins < 30) homeCoinGoal.textContent = `· ${30 - totalCoins} MORE FOR FRIEND RACE`;
+    else if (totalCoins < 100) homeCoinGoal.textContent = `· ${100 - totalCoins} MORE FOR GAUNTLET`;
+    else homeCoinGoal.textContent = '· ALL REWARDS READY!';
   }
 }
 
@@ -343,6 +369,8 @@ const engine = new HoneycombGameEngine(canvas, audio, {
     roundPill.textContent = state.modeLabel;
     timerPill.textContent = formatClock(state.elapsed);
     doorsPill.textContent = `${state.doorsOpened} Doors`;
+    if (hudCoinsVal) hudCoinsVal.textContent = String(state.coinsEarned || 0);
+    if (viewToggleBtn) viewToggleBtn.textContent = state.cameraView === 'fp' ? '1P [V]' : '3P [V]';
 
     // Render crisp red/grey Heart Lives (only re-render DOM when count changes!)
     const maxHearts = Math.max(1, state.maxEscapes || 1);
@@ -408,8 +436,10 @@ const engine = new HoneycombGameEngine(canvas, audio, {
       peekBtn.classList.remove('disabled');
     }
   },
-  onRoundEnd({ won, modeId, modeLabel, time, doorsOpened, reason }) {
+  onRoundEnd({ won, modeId, modeLabel, time, doorsOpened, coinsEarned = 0, reason }) {
     saveRecord(won, modeId, time);
+    addCoins(coinsEarned);
+    lastRunSummary = { won, modeLabel, time, coinsEarned, doorsOpened };
     if (won) unlockNextMode(modeId);
     clearAutoNext();
     struggleBox.classList.add('hidden');
@@ -440,8 +470,9 @@ const engine = new HoneycombGameEngine(canvas, audio, {
 
     endReason.textContent = reason;
     statTime.textContent = `${time}s`;
-    statMode.textContent = modeLabel.replace(' Mode', '');
+    if (statCoins) statCoins.textContent = `+${coinsEarned}`;
     statDoors.textContent = String(doorsOpened ?? 0);
+    if (shareBtn) shareBtn.textContent = 'SHARE RUN';
 
     const hasNext = won && modeId !== 'crazy';
     nextBtn.classList.toggle('hidden', !hasNext);
@@ -571,6 +602,40 @@ function applyAllSettings() {
 applyAllSettings();
 syncCustomizerUI();
 syncModeLocksUI();
+syncCoinsUI();
+
+// Toggle 1st-Person / 3rd-Person camera with [V] key or HUD button, and instant Retry with [R]!
+viewToggleBtn.addEventListener('click', () => {
+  const v = engine.toggleCameraView();
+  viewToggleBtn.textContent = v === 'fp' ? '1P [V]' : '3P [V]';
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.code === 'KeyV' && !hudEl.classList.contains('hidden')) {
+    const v = engine.toggleCameraView();
+    viewToggleBtn.textContent = v === 'fp' ? '1P [V]' : '3P [V]';
+  } else if (e.code === 'KeyR' && !endOverlay.classList.contains('hidden')) {
+    launchMode(selectedMode);
+  }
+});
+
+shareBtn.addEventListener('click', async () => {
+  clearAutoNext();
+  const s = lastRunSummary;
+  const text = s && s.won
+    ? `I escaped Shogun's Honeycomb (${s.modeLabel}) in ${s.time}s and earned +${s.coinsEarned} coins! Beat my time: https://shoguns-honeycomb.vercel.app`
+    : `Shogun's Guard spun me like a helicopter and threw me into the Mud Pit after ${s ? s.doorsOpened : 0} doors! Try escaping: https://shoguns-honeycomb.vercel.app`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Shogun's Honeycomb", text, url: 'https://shoguns-honeycomb.vercel.app' });
+      shareBtn.textContent = 'SHARED!';
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      shareBtn.textContent = 'COPIED!';
+    }
+  } catch {}
+});
 
 // Settings Tabs & Controls
 settingsTabs.forEach((tab) => {
