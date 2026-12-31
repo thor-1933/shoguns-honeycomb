@@ -17,6 +17,8 @@ const homeMusicLabel = document.getElementById('home-music-label');
 const homeFsPill = document.getElementById('home-fs-pill');
 const hudFsBtn = document.getElementById('hud-fs-btn');
 const rotateOverlay = document.getElementById('rotate-overlay');
+const rotateTitle = document.getElementById('rotate-title');
+const rotateDesc = document.getElementById('rotate-desc');
 const rotateFsBtn = document.getElementById('rotate-fs-btn');
 
 const gamesOverlay = document.getElementById('games-overlay');
@@ -180,20 +182,17 @@ function loadAppearance() {
 let playerAppearance = loadAppearance();
 
 function loadSettings() {
-  const isTouchDevice =
-    window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-  const defaultGfx = isTouchDevice ? 'low' : 'high';
   try {
     return {
       musicVol: 75,
       sfxVol: 85,
-      graphics: defaultGfx,
+      graphics: 'high',
       camSens: 100,
       invertY: false,
       ...JSON.parse(localStorage.getItem('shogun_settings') || '{}'),
     };
   } catch {
-    return { musicVol: 75, sfxVol: 85, graphics: defaultGfx, camSens: 100, invertY: false };
+    return { musicVol: 75, sfxVol: 85, graphics: 'high', camSens: 100, invertY: false };
   }
 }
 
@@ -476,23 +475,31 @@ const input = new InputController({
   onCameraDelta: (dx, dy) => engine.rotateCamera(dx, dy),
 });
 
+function supportsFullscreenApi() {
+  const el = document.documentElement;
+  return Boolean(el.requestFullscreen || el.webkitRequestFullscreen);
+}
+
+function isInFullscreen() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
 async function enterFullscreenLandscape() {
   try {
     const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) {
-      await el.requestFullscreen();
-    } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
-      el.webkitRequestFullscreen();
+    if (!isInFullscreen()) {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
     }
     if (screen.orientation && screen.orientation.lock) {
       await screen.orientation.lock('landscape').catch(() => {});
     }
   } catch {}
-  engine.resize();
+  setTimeout(updateOrientationPrompt, 120);
 }
 
 function toggleFullscreen() {
-  if (document.fullscreenElement || document.webkitFullscreenElement) {
+  if (isInFullscreen()) {
     if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
     else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
   } else {
@@ -503,7 +510,21 @@ function toggleFullscreen() {
 function updateOrientationPrompt() {
   const isTouch = input.mode === 'touch';
   const isPortrait = window.innerHeight > window.innerWidth;
-  rotateOverlay.classList.toggle('hidden', !(isTouch && isPortrait));
+  const needsFs = isTouch && supportsFullscreenApi() && !isInFullscreen();
+  const blockPlay = isTouch && (isPortrait || needsFs);
+
+  if (blockPlay) {
+    if (isPortrait) {
+      rotateTitle.textContent = 'ROTATE & FULLSCREEN';
+      rotateDesc.innerHTML = 'Rotate to <strong>Landscape</strong> and tap below to enter Fullscreen!';
+      rotateFsBtn.textContent = 'GO FULLSCREEN & PLAY';
+    } else {
+      rotateTitle.textContent = 'FULLSCREEN REQUIRED';
+      rotateDesc.innerHTML = 'Tap below to enter <strong>Fullscreen</strong> so the entire 3D game fits your screen!';
+      rotateFsBtn.textContent = 'ENTER FULLSCREEN';
+    }
+  }
+  rotateOverlay.classList.toggle('hidden', !blockPlay);
   engine.resize();
 }
 
@@ -744,15 +765,18 @@ settingsMuteBtn.addEventListener('click', () => {
   syncMuteUI(audio.toggleMute());
 });
 
-// Allow mobile players to tap directly on the Escape Pop-Up to wiggle free!
-struggleBox.addEventListener(
-  'pointerdown',
-  (e) => {
-    e.preventDefault();
-    input.triggerDash();
-  },
-  { passive: false }
-);
+// Reliable mobile + desktop tapping directly on the Escape Pop-Up to wiggle free!
+let lastStruggleTapTs = 0;
+function onStruggleTap(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  const now = performance.now();
+  if (now - lastStruggleTapTs < 45) return; // deduplicate touchstart + pointerdown
+  lastStruggleTapTs = now;
+  input.triggerDash();
+}
+struggleBox.addEventListener('touchstart', onStruggleTap, { passive: false });
+struggleBox.addEventListener('pointerdown', onStruggleTap, { passive: false });
 
 peekBtn.addEventListener('click', () => input.triggerPeek());
 muteBtn.addEventListener('click', () => {
@@ -779,7 +803,9 @@ window.addEventListener('pointerdown', unlockMenuAudioOnce);
 window.addEventListener('keydown', unlockMenuAudioOnce);
 
 window.addEventListener('resize', updateOrientationPrompt);
-window.addEventListener('orientationchange', () => setTimeout(updateOrientationPrompt, 120));
+window.addEventListener('orientationchange', () => setTimeout(updateOrientationPrompt, 140));
+document.addEventListener('fullscreenchange', () => setTimeout(updateOrientationPrompt, 80));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(updateOrientationPrompt, 80));
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', updateOrientationPrompt);
 }
