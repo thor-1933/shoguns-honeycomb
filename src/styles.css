@@ -29,6 +29,7 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: #6bc0ff;
   color: var(--ink);
@@ -41,6 +42,56 @@ body {
   display: block;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
+}
+
+/* Mobile Portrait Rotate Overlay */
+.rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(24, 12, 4, 0.9);
+  backdrop-filter: blur(6px);
+}
+
+.rotate-board {
+  width: min(360px, 92vw);
+  padding: 28px 20px 22px;
+}
+
+.rotate-phone-svg {
+  width: 72px;
+  height: 72px;
+  animation: rotatePhoneAnim 1.8s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneAnim {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.home-bottom-pills {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-bottom-pills .home-music-pill {
+  margin-top: 0;
+}
+
+.fs-pill {
+  background: #ffe999;
+  border-color: var(--crimson);
+  color: var(--crimson-dark);
 }
 
 .hidden {
@@ -1911,23 +1962,27 @@ kbd {
 
 .tv-banner {
   position: fixed;
-  top: calc(66px + var(--safe-top));
+  top: calc(56px + var(--safe-top));
   left: 50%;
-  transform: translateX(-50%) rotate(-1deg);
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 22px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #ffdf5e, #f5a616);
-  border: 3px solid #4a1508;
+  gap: 7px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: rgba(255, 223, 94, 0.92);
+  border: 2.5px solid #4a1508;
   color: #2c1004;
   font-family: 'Bangers', 'Fredoka', sans-serif;
-  font-size: 1.25rem;
+  font-size: 0.98rem;
   letter-spacing: 0.05em;
   text-align: center;
-  max-width: 90vw;
-  box-shadow: 0 5px 0 #4a1508, 0 12px 24px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  max-width: 88vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  box-shadow: 0 3px 0 #4a1508, 0 6px 14px rgba(0, 0, 0, 0.28);
 }
 
 .tv-banner.type-alert {
@@ -2174,9 +2229,125 @@ kbd {
   background: linear-gradient(180deg, #8b5cf6, #5b21b6);
 }
 
-/* Mobile-first HUD refinements so buttons never clutter small phone screens */
+/* Mobile-first HUD & Compact Landscape Screen Support (e.g. 360px–440px tall phones!) */
 body.is-touch .tv-topbar .cam-btn {
   display: none;
+}
+
+@media (max-height: 500px) {
+  .overlay {
+    padding: 8px;
+    align-items: flex-start;
+  }
+  .jp-board {
+    padding: 18px 16px 14px;
+    border-width: 4px;
+    border-radius: 18px;
+    max-height: 94dvh;
+    overflow-y: auto;
+  }
+  .home-stage {
+    width: 68px;
+    height: 68px;
+  }
+  .home-stage .hero-svg {
+    width: 64px;
+    height: 64px;
+  }
+  .home-title {
+    font-size: 2.1rem;
+  }
+  .home-hero {
+    margin-bottom: 8px;
+    gap: 3px;
+  }
+  .home-play-cta {
+    padding: 10px 20px;
+    font-size: 1.35rem;
+    margin-bottom: 10px;
+  }
+  .hub-tile-btn {
+    padding: 7px 6px;
+  }
+  .hub-svg {
+    width: 28px;
+    height: 28px;
+  }
+  .hub-hint {
+    display: none;
+  }
+  .mode-badge-stage {
+    width: 58px;
+    height: 58px;
+  }
+  .mode-art-svg {
+    width: 56px;
+    height: 56px;
+  }
+  .game-tile-svg,
+  .map-art-wrap {
+    width: 54px;
+    height: 54px;
+  }
+  .tv-topbar {
+    top: calc(6px + var(--safe-top));
+  }
+  .tv-badge,
+  .tv-btn {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    border-width: 2px;
+  }
+  .heart-svg {
+    width: 17px;
+    height: 17px;
+  }
+  /* Keep in-game ticker ultra-compact at the very top so center gameplay stays 100% clear! */
+  .tv-banner {
+    top: calc(40px + var(--safe-top));
+    padding: 3px 12px;
+    font-size: 0.8rem;
+  }
+  .banner-icon,
+  .banner-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* Keep escape popup in lower-center on short landscape phones so you still see your character! */
+  .struggle-box {
+    top: auto;
+    bottom: 14px;
+    transform: translateX(-50%);
+    width: min(300px, 76vw);
+    padding: 10px 14px;
+    animation: none;
+  }
+  .struggle-header {
+    font-size: 1.25rem;
+  }
+  .joystick-zone {
+    width: 132px;
+    height: 132px;
+    left: calc(10px + var(--safe-left));
+    bottom: calc(8px + var(--safe-bottom));
+  }
+  .joystick-base {
+    width: 96px;
+    height: 96px;
+  }
+  .touch-actions {
+    right: calc(12px + var(--safe-right));
+    bottom: calc(10px + var(--safe-bottom));
+  }
+  .touch-btn {
+    width: 64px;
+    height: 64px;
+    font-size: 0.72rem;
+  }
+  .touch-btn.primary {
+    width: 74px;
+    height: 74px;
+  }
 }
 
 @media (max-width: 600px) {
