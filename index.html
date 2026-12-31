@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#c8232c" />
+    <title>Shogun's Honeycomb — Shogun Castle 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- CAMERA-LENS MUD SPLAT OVERLAY (triggers on mud impact!) -->
+    <div id="mud-lens-overlay" class="mud-lens-overlay hidden" aria-hidden="true">
+      <svg class="lens-splat splat-1" viewBox="0 0 180 220">
+        <path d="M90,20 C125,18 158,48 152,85 C148,112 128,122 124,158 C122,185 110,205 102,195 C94,184 102,144 86,136 C65,126 32,128 24,96 C15,60 48,22 90,20 Z" fill="#4f2b12"/>
+        <ellipse cx="68" cy="58" rx="18" ry="10" transform="rotate(-24 68 58)" fill="#8a562d" opacity="0.55"/>
+        <circle cx="152" cy="36" r="10" fill="#4f2b12"/>
+        <circle cx="28" cy="144" r="7" fill="#5e3416"/>
+      </svg>
+      <svg class="lens-splat splat-2" viewBox="0 0 160 190">
+        <path d="M80,22 C112,24 142,46 138,80 C134,108 110,115 106,148 C103,170 92,182 86,172 C80,162 86,132 72,124 C48,114 22,102 22,74 C22,42 48,20 80,22 Z" fill="#5c3316"/>
+        <ellipse cx="62" cy="52" rx="14" ry="8" transform="rotate(-20 62 52)" fill="#966035" opacity="0.5"/>
+        <circle cx="144" cy="118" r="8" fill="#4f2b12"/>
+      </svg>
+      <svg class="lens-splat splat-3" viewBox="0 0 130 160">
+        <path d="M64,18 C92,18 116,42 110,70 C106,92 86,100 84,128 C82,146 72,152 68,142 C64,132 68,108 56,102 C36,92 16,80 18,56 C20,30 40,18 64,18 Z" fill="#47260f"/>
+        <ellipse cx="50" cy="44" rx="11" ry="6" transform="rotate(-18 50 44)" fill="#85512a" opacity="0.5"/>
+      </svg>
+    </div>
+
+    <!-- 1. NEW TOP-LEVEL HOME MAIN MENU: SHOGUN CASTLE -->
+    <div id="home-overlay" class="overlay">
+      <div class="jp-board home-board">
+        <div class="festival-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="onair-strip">
+          <span class="onair-pill"><span class="live-dot"></span> ON AIR · SEASON 1</span>
+          <span class="jp-sub">将軍城 · 3D ARENA SHOWDOWN</span>
+        </div>
+
+        <div class="home-hero">
+          <div class="emblem-stage home-stage" aria-hidden="true">
+            <div class="emblem-rays gold-rays"></div>
+            <svg class="hero-svg" viewBox="0 0 120 120">
+              <defs>
+                <radialGradient id="homeBg" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ff6b4a"/>
+                  <stop offset="55%" stop-color="#c81d25"/>
+                  <stop offset="100%" stop-color="#5e0910"/>
+                </radialGradient>
+                <linearGradient id="homeGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff7b2"/>
+                  <stop offset="45%" stop-color="#ffbe26"/>
+                  <stop offset="100%" stop-color="#a85a00"/>
+                </linearGradient>
+                <linearGradient id="homeRoof" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#2e8f6e"/>
+                  <stop offset="100%" stop-color="#113d2e"/>
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="55" fill="url(#homeBg)" stroke="url(#homeGold)" stroke-width="6"/>
+              <polygon points="24,98 32,78 88,78 96,98" fill="#4f433b" stroke="#241c17" stroke-width="2.5"/>
+              <rect x="33" y="60" width="54" height="19" fill="#fff6e0" stroke="#3b1b0c" stroke-width="2.4"/>
+              <path d="M18,62 Q60,50 102,62 L94,54 Q60,44 26,54 Z" fill="url(#homeRoof)" stroke="#0d2920" stroke-width="2.5"/>
+              <rect x="42" y="40" width="36" height="14" fill="#fff6e0" stroke="#3b1b0c" stroke-width="2.2"/>
+              <path d="M27,42 Q60,30 93,42 L84,33 Q60,24 36,33 Z" fill="url(#homeRoof)" stroke="#0d2920" stroke-width="2.5"/>
+              <path d="M40,26 Q60,15 80,26 L72,20 L48,20 Z" fill="url(#homeGold)" stroke="#5c2b04" stroke-width="2"/>
+              <circle cx="60" cy="17" r="4.5" fill="url(#homeGold)" stroke="#5c2b04" stroke-width="1.8"/>
+              <g class="hex-pulse">
+                <polygon points="60,61 71,67.5 71,80.5 60,87 49,80.5 49,67.5" fill="url(#homeGold)" stroke="#4a1c04" stroke-width="2.6"/>
+              </g>
+            </svg>
+          </div>
+          <h1 class="home-title">SHOGUN CASTLE</h1>
+          <div class="home-tagline">OUTRUN THE GUARDS · DODGE THE MUD · CLAIM THE CROWN</div>
+          <div class="home-equipped" id="home-costume-badge">CONTESTANT: CLASSIC #42</div>
+        </div>
+
+        <button id="home-play-btn" class="arcade-btn primary home-play-cta" type="button">
+          <span class="cta-text">PLAY ARENA GAMES</span>
+          <span class="cta-arrow" aria-hidden="true">&#9654;</span>
+        </button>
+
+        <div class="home-nav-grid">
+          <button id="home-costumes-btn" class="hub-tile-btn tile-costumes" type="button">
+            <svg class="hub-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M14,12 L20,8 L28,8 L34,12 L42,18 L37,25 L32,22 L32,40 L16,40 L16,22 L11,25 L6,18 Z" fill="#2272d6" stroke="#1d1108" stroke-width="2.6" stroke-linejoin="round"/>
+              <rect x="20" y="18" width="8" height="9" rx="1.5" fill="#fff7e0" stroke="#1d1108" stroke-width="1.8"/>
+            </svg>
+            <strong>COSTUMES</strong>
+            <span class="hub-hint">Customize 3D Look</span>
+          </button>
+
+          <button id="home-records-btn" class="hub-tile-btn tile-records" type="button">
+            <svg class="hub-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M14,10 H34 V20 C34,27 29,31 24,31 C19,31 14,27 14,20 Z" fill="#ffcf33" stroke="#4a2204" stroke-width="2.6"/>
+              <path d="M14,13 H8 C8,20 11,23 15,23 M34,13 H40 C40,20 37,23 33,23" fill="none" stroke="#4a2204" stroke-width="2.6" stroke-linecap="round"/>
+              <rect x="21" y="31" width="6" height="6" fill="#d98207" stroke="#4a2204" stroke-width="2.2"/>
+              <rect x="15" y="37" width="18" height="5" rx="2" fill="#7a411a" stroke="#3b1c08" stroke-width="2.2"/>
+            </svg>
+            <strong>RECORDS</strong>
+            <span class="hub-hint">Best Clear Times</span>
+          </button>
+
+          <button id="home-settings-btn" class="hub-tile-btn tile-settings" type="button">
+            <svg class="hub-svg" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M24,31 A7,7 0 1,0 24,17 A7,7 0 1,0 24,31 Z M38.8,26 L42.6,23 L38.8,16.4 L34.2,17.8 A14.6,14.6 0 0,0 31,16 L30,11 H18 L17,16 A14.6,14.6 0 0,0 13.8,17.8 L9.2,16.4 L5.4,23 L9.2,26 A14.4,14.4 0 0,0 9.2,29.8 L5.4,32.8 L9.2,39.4 L13.8,38 A14.6,14.6 0 0,0 17,39.8 L18,44.8 H30 L31,39.8 A14.6,14.6 0 0,0 34.2,38 L38.8,39.4 L42.6,32.8 L38.8,29.8 A14.4,14.4 0 0,0 38.8,26 Z" transform="translate(0,-3) scale(0.92)" fill="#cc2229" stroke="#4a1208" stroke-width="2.2" stroke-linejoin="round"/>
+            </svg>
+            <strong>SETTINGS</strong>
+            <span class="hub-hint">Audio &amp; Graphics</span>
+          </button>
+        </div>
+
+        <button id="home-music-pill" class="home-music-pill" type="button">
+          <span class="eq-bars" id="home-eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="home-music-label">TAP FOR SHOW MUSIC</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. 5-GAME ARENA SELECTOR DASHBOARD -->
+    <div id="games-overlay" class="overlay hidden">
+      <div class="jp-board games-board">
+        <div class="festival-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <button id="games-back-btn" class="back-corner-btn" type="button">BACK</button>
+
+        <div class="onair-strip">
+          <span class="jp-sub">CHOOSE YOUR ARENA CHALLENGE</span>
+        </div>
+        <h2 class="games-title">SELECT A GAME</h2>
+
+        <div class="games-grid">
+          <!-- GAME 1: SHOGUN'S HONEYCOMB (PLAYABLE!) -->
+          <button class="game-tile playable" data-game="honeycomb" type="button">
+            <span class="game-status live">PLAY NOW</span>
+            <div class="map-art-wrap">
+              <div class="map-glow gold-glow"></div>
+              <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <radialGradient id="g1Bg" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#ff6a45"/>
+                    <stop offset="60%" stop-color="#c81d25"/>
+                    <stop offset="100%" stop-color="#5e0910"/>
+                  </radialGradient>
+                  <linearGradient id="g1Hex" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fff7b2"/>
+                    <stop offset="50%" stop-color="#ffbe26"/>
+                    <stop offset="100%" stop-color="#b86204"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#g1Bg)" stroke="url(#g1Hex)" stroke-width="5"/>
+                <polygon points="55,18 85,35 85,71 55,88 25,71 25,35" fill="url(#g1Hex)" stroke="#4a1c04" stroke-width="3.2" stroke-linejoin="round"/>
+                <polygon points="55,28 76,40 76,66 55,78 34,66 34,40" fill="#fff4c2" stroke="#995206" stroke-width="2.5"/>
+                <!-- Shoji Gate Doors inside Honeycomb -->
+                <rect x="43" y="42" width="24" height="30" rx="2" fill="#fffdf5" stroke="#6b3412" stroke-width="2.5"/>
+                <line x1="55" y1="42" x2="55" y2="72" stroke="#6b3412" stroke-width="2.2"/>
+                <line x1="43" y1="53" x2="67" y2="53" stroke="#6b3412" stroke-width="1.8"/>
+                <line x1="43" y1="63" x2="67" y2="63" stroke="#6b3412" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <strong>Shogun's Honeycomb</strong>
+            <span class="map-unlock-sub live-sub">3 Rounds Ready</span>
+          </button>
+
+          <!-- GAME 2: SKIPPING STONES (IN DEVELOPMENT) -->
+          <button class="game-tile locked" data-game="stones" type="button">
+            <span class="game-status locked-pill">IN DEVELOPMENT</span>
+            <div class="map-art-wrap">
+              <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <linearGradient id="g2Sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#4eb8ff"/>
+                    <stop offset="52%" stop-color="#8ad9ff"/>
+                    <stop offset="53%" stop-color="#6b3d1a"/>
+                    <stop offset="100%" stop-color="#3b1e0a"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#g2Sky)" stroke="#d9a441" stroke-width="5"/>
+                <!-- Rippling Mud Lake & 3D Stepping Stones -->
+                <ellipse cx="32" cy="70" rx="16" ry="7.5" fill="#d9d2c5" stroke="#473f36" stroke-width="2.8"/>
+                <ellipse cx="32" cy="68" rx="12" ry="4.5" fill="#f0ebe1"/>
+                <ellipse cx="60" cy="58" rx="17" ry="8" fill="#cfc7b8" stroke="#473f36" stroke-width="2.8"/>
+                <ellipse cx="60" cy="56" rx="13" ry="5" fill="#ebe5d8"/>
+                <ellipse cx="78" cy="76" rx="14" ry="6.5" fill="#bdb5a6" stroke="#473f36" stroke-width="2.8"/>
+                <!-- Comic Splash Plume -->
+                <path d="M46,56 Q40,34 52,44 Q56,26 64,44 Q72,36 66,54" fill="#8c5427" stroke="#3b1e0a" stroke-width="2.2" stroke-linejoin="round"/>
+              </svg>
+              <div class="sealed-overlay" aria-hidden="true">
+                <div class="chain-bar chain-a"></div>
+                <div class="chain-bar chain-b"></div>
+                <div class="padlock-crest">
+                  <svg viewBox="0 0 36 36">
+                    <path d="M11,16 V11 A7,7 0 0,1 25,11 V16" fill="none" stroke="#ffe580" stroke-width="3.6" stroke-linecap="round"/>
+                    <rect x="7" y="15" width="22" height="17" rx="4" fill="#cc2229" stroke="#ffe580" stroke-width="2.5"/>
+                    <circle cx="18" cy="22.5" r="2.6" fill="#ffe580"/>
+                    <rect x="16.8" y="23.5" width="2.4" height="4.5" rx="1" fill="#ffe580"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <strong>Skipping Stones</strong>
+            <span class="map-unlock-sub">In Development</span>
+          </button>
+
+          <!-- GAME 3: BRIDGE BLITZ (IN DEVELOPMENT) -->
+          <button class="game-tile locked" data-game="bridge" type="button">
+            <span class="game-status locked-pill">IN DEVELOPMENT</span>
+            <div class="map-art-wrap">
+              <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <radialGradient id="g3Bg" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#48c774"/>
+                    <stop offset="65%" stop-color="#1c7a42"/>
+                    <stop offset="100%" stop-color="#0d3b20"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#g3Bg)" stroke="#d9a441" stroke-width="5"/>
+                <!-- Wooden Rope Suspension Bridge -->
+                <path d="M10,68 Q55,86 100,68" fill="none" stroke="#8c4c1b" stroke-width="11" stroke-linecap="round"/>
+                <path d="M10,68 Q55,86 100,68" fill="none" stroke="#d99a4e" stroke-width="4" stroke-dasharray="6 5"/>
+                <path d="M10,50 Q55,66 100,50" fill="none" stroke="#f5d08a" stroke-width="2.6"/>
+                <!-- Flying Golden Foam Cannonball with Speed Lines -->
+                <line x1="22" y1="38" x2="48" y2="38" stroke="#fff7c2" stroke-width="3" stroke-linecap="round"/>
+                <line x1="28" y1="30" x2="46" y2="31" stroke="#fff7c2" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="68" cy="36" r="15" fill="#ffbe26" stroke="#5c2804" stroke-width="3"/>
+                <ellipse cx="63" cy="30" rx="5" ry="3" transform="rotate(-25 63 30)" fill="#fff8c4" opacity="0.8"/>
+              </svg>
+              <div class="sealed-overlay" aria-hidden="true">
+                <div class="chain-bar chain-a"></div>
+                <div class="chain-bar chain-b"></div>
+                <div class="padlock-crest">
+                  <svg viewBox="0 0 36 36">
+                    <path d="M11,16 V11 A7,7 0 0,1 25,11 V16" fill="none" stroke="#ffe580" stroke-width="3.6" stroke-linecap="round"/>
+                    <rect x="7" y="15" width="22" height="17" rx="4" fill="#cc2229" stroke="#ffe580" stroke-width="2.5"/>
+                    <circle cx="18" cy="22.5" r="2.6" fill="#ffe580"/>
+                    <rect x="16.8" y="23.5" width="2.4" height="4.5" rx="1" fill="#ffe580"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <strong>Bridge Blitz</strong>
+            <span class="map-unlock-sub">In Development</span>
+          </button>
+
+          <!-- GAME 4: BOULDER DASH (IN DEVELOPMENT) -->
+          <button class="game-tile locked" data-game="boulder" type="button">
+            <span class="game-status locked-pill">IN DEVELOPMENT</span>
+            <div class="map-art-wrap">
+              <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <radialGradient id="g4Bg" cx="50%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#f59e0b"/>
+                    <stop offset="65%" stop-color="#9a4416"/>
+                    <stop offset="100%" stop-color="#451a07"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#g4Bg)" stroke="#d9a441" stroke-width="5"/>
+                <!-- Steep Avalanche Ramp -->
+                <polygon points="12,92 94,34 98,92" fill="#c78d4e" stroke="#4a260c" stroke-width="3"/>
+                <line x1="26" y1="84" x2="88" y2="42" stroke="#8a5226" stroke-width="2.5" stroke-dasharray="7 5"/>
+                <!-- Giant Cracked Rolling Boulder -->
+                <circle cx="58" cy="45" r="19" fill="#8c857b" stroke="#2e2a25" stroke-width="3.2"/>
+                <ellipse cx="51" cy="37" rx="6" ry="3.5" transform="rotate(-25 51 37)" fill="#c9c2b8" opacity="0.7"/>
+                <path d="M52,38 L62,44 L56,55 M62,44 L71,48" fill="none" stroke="#3b3630" stroke-width="2.8" stroke-linecap="round"/>
+              </svg>
+              <div class="sealed-overlay" aria-hidden="true">
+                <div class="chain-bar chain-a"></div>
+                <div class="chain-bar chain-b"></div>
+                <div class="padlock-crest">
+                  <svg viewBox="0 0 36 36">
+                    <path d="M11,16 V11 A7,7 0 0,1 25,11 V16" fill="none" stroke="#ffe580" stroke-width="3.6" stroke-linecap="round"/>
+                    <rect x="7" y="15" width="22" height="17" rx="4" fill="#cc2229" stroke="#ffe580" stroke-width="2.5"/>
+                    <circle cx="18" cy="22.5" r="2.6" fill="#ffe580"/>
+                    <rect x="16.8" y="23.5" width="2.4" height="4.5" rx="1" fill="#ffe580"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <strong>Boulder Dash</strong>
+            <span class="map-unlock-sub">In Development</span>
+          </button>
+
+          <!-- GAME 5: DOOR DASH (IN DEVELOPMENT) -->
+          <button class="game-tile locked" data-game="doordash" type="button">
+            <span class="game-status locked-pill">IN DEVELOPMENT</span>
+            <div class="map-art-wrap">
+              <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <radialGradient id="g5Bg" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#e63946"/>
+                    <stop offset="65%" stop-color="#8f1822"/>
+                    <stop offset="100%" stop-color="#3d080d"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#g5Bg)" stroke="#d9a441" stroke-width="5"/>
+                <!-- Smashing Paper Wall -->
+                <rect x="28" y="22" width="54" height="66" rx="4" fill="#fff5db" stroke="#4a1608" stroke-width="3.2"/>
+                <line x1="55" y1="22" x2="55" y2="88" stroke="#8a441a" stroke-width="2.6"/>
+                <line x1="28" y1="45" x2="82" y2="45" stroke="#8a441a" stroke-width="2.6"/>
+                <line x1="28" y1="67" x2="82" y2="67" stroke="#8a441a" stroke-width="2.6"/>
+                <!-- Comic Crash Starburst -->
+                <polygon points="55,34 63,46 76,42 68,54 76,66 62,62 54,75 49,62 35,65 43,53 35,41 49,45" fill="#ffbe26" stroke="#7a1508" stroke-width="2.6" stroke-linejoin="round"/>
+              </svg>
+              <div class="sealed-overlay" aria-hidden="true">
+                <div class="chain-bar chain-a"></div>
+                <div class="chain-bar chain-b"></div>
+                <div class="padlock-crest">
+                  <svg viewBox="0 0 36 36">
+                    <path d="M11,16 V11 A7,7 0 0,1 25,11 V16" fill="none" stroke="#ffe580" stroke-width="3.6" stroke-linecap="round"/>
+                    <rect x="7" y="15" width="22" height="17" rx="4" fill="#cc2229" stroke="#ffe580" stroke-width="2.5"/>
+                    <circle cx="18" cy="22.5" r="2.6" fill="#ffe580"/>
+                    <rect x="16.8" y="23.5" width="2.4" height="4.5" rx="1" fill="#ffe580"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <strong>Door Dash</strong>
+            <span class="map-unlock-sub">In Development</span>
+          </button>
+        </div>
+
+        <div id="games-toast" class="games-toast hidden"></div>
+      </div>
+    </div>
+
+    <!-- 3. LIVE 3D CHARACTER CUSTOMIZER (COSTUMES) -->
+    <div id="costumes-overlay" class="overlay hidden">
+      <div class="jp-board customizer-board">
+        <div class="festival-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2 class="settings-title">CHARACTER CUSTOMIZER</h2>
+
+        <div class="customizer-layout">
+          <!-- Live Rotating 3D Contestant Preview! -->
+          <div class="avatar-preview-wrap">
+            <canvas id="avatar-preview-canvas" width="220" height="270"></canvas>
+            <button id="random-avatar-btn" class="arcade-btn gold tiny-btn" type="button">RANDOMIZE</button>
+          </div>
+
+          <!-- Real Game Customization Controls -->
+          <div class="customizer-controls">
+            <div class="cust-group">
+              <label>FACE / SKIN COLOR</label>
+              <div class="swatch-row" data-part="skin">
+                <button class="swatch" data-val="#ffdfc4" style="background:#ffdfc4" type="button" aria-label="Fair"></button>
+                <button class="swatch" data-val="#ffd4b0" style="background:#ffd4b0" type="button" aria-label="Peach"></button>
+                <button class="swatch" data-val="#e8b288" style="background:#e8b288" type="button" aria-label="Warm Tan"></button>
+                <button class="swatch" data-val="#c68652" style="background:#c68652" type="button" aria-label="Caramel"></button>
+                <button class="swatch" data-val="#8d5524" style="background:#8d5524" type="button" aria-label="Bronze"></button>
+                <button class="swatch" data-val="#593318" style="background:#593318" type="button" aria-label="Deep Brown"></button>
+              </div>
+            </div>
+
+            <div class="cust-group">
+              <label>HAIR STYLE</label>
+              <div class="chip-row" data-part="hairStyle">
+                <button class="style-chip" data-val="spiky" type="button">Spiky</button>
+                <button class="style-chip" data-val="topknot" type="button">Topknot</button>
+                <button class="style-chip" data-val="buns" type="button">Twin Buns</button>
+                <button class="style-chip" data-val="mohawk" type="button">Mohawk</button>
+              </div>
+            </div>
+
+            <div class="cust-group">
+              <label>HAIR COLOR</label>
+              <div class="swatch-row" data-part="hairColor">
+                <button class="swatch" data-val="#1c1816" style="background:#1c1816" type="button" aria-label="Black"></button>
+                <button class="swatch" data-val="#593418" style="background:#593418" type="button" aria-label="Brown"></button>
+                <button class="swatch" data-val="#d99a26" style="background:#d99a26" type="button" aria-label="Blonde"></button>
+                <button class="swatch" data-val="#c81e2b" style="background:#c81e2b" type="button" aria-label="Crimson"></button>
+                <button class="swatch" data-val="#2563eb" style="background:#2563eb" type="button" aria-label="Blue"></button>
+                <button class="swatch" data-val="#e5e7eb" style="background:#e5e7eb" type="button" aria-label="Silver"></button>
+              </div>
+            </div>
+
+            <div class="cust-group">
+              <label>SHIRT COLOR</label>
+              <div class="swatch-row" data-part="shirt">
+                <button class="swatch" data-val="#1f7aff" style="background:#1f7aff" type="button" aria-label="Blue"></button>
+                <button class="swatch" data-val="#cc2229" style="background:#cc2229" type="button" aria-label="Red"></button>
+                <button class="swatch" data-val="#16a34a" style="background:#16a34a" type="button" aria-label="Green"></button>
+                <button class="swatch" data-val="#f59e0b" style="background:#f59e0b" type="button" aria-label="Gold"></button>
+                <button class="swatch" data-val="#7c3aed" style="background:#7c3aed" type="button" aria-label="Purple"></button>
+                <button class="swatch" data-val="#1e202b" style="background:#1e202b" type="button" aria-label="Ninja Black"></button>
+                <button class="swatch" data-val="#f5f5f5" style="background:#f5f5f5" type="button" aria-label="White"></button>
+              </div>
+            </div>
+
+            <div class="cust-group">
+              <label>SHORTS COLOR</label>
+              <div class="swatch-row" data-part="shorts">
+                <button class="swatch" data-val="#1a2640" style="background:#1a2640" type="button" aria-label="Navy"></button>
+                <button class="swatch" data-val="#18181b" style="background:#18181b" type="button" aria-label="Black"></button>
+                <button class="swatch" data-val="#7f1d1d" style="background:#7f1d1d" type="button" aria-label="Maroon"></button>
+                <button class="swatch" data-val="#14532d" style="background:#14532d" type="button" aria-label="Forest"></button>
+                <button class="swatch" data-val="#92400e" style="background:#92400e" type="button" aria-label="Khaki"></button>
+                <button class="swatch" data-val="#e5e7eb" style="background:#e5e7eb" type="button" aria-label="White"></button>
+              </div>
+            </div>
+
+            <div class="cust-group">
+              <label>SHOES COLOR</label>
+              <div class="swatch-row" data-part="shoes">
+                <button class="swatch" data-val="#eb2f38" style="background:#eb2f38" type="button" aria-label="Red"></button>
+                <button class="swatch" data-val="#2563eb" style="background:#2563eb" type="button" aria-label="Blue"></button>
+                <button class="swatch" data-val="#f59e0b" style="background:#f59e0b" type="button" aria-label="Gold"></button>
+                <button class="swatch" data-val="#16a34a" style="background:#16a34a" type="button" aria-label="Green"></button>
+                <button class="swatch" data-val="#18181b" style="background:#18181b" type="button" aria-label="Black"></button>
+              </div>
+            </div>
+
+            <div class="cust-group">
+              <label>HEADGEAR</label>
+              <div class="chip-row" data-part="headgear">
+                <button class="style-chip" data-val="band" type="button">Headband</button>
+                <button class="style-chip" data-val="panda" type="button">Panda Ears</button>
+                <button class="style-chip" data-val="crown" type="button">Crown</button>
+                <button class="style-chip" data-val="kasa" type="button">Straw Hat</button>
+                <button class="style-chip" data-val="none" type="button">None</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="costumes-close-btn" class="arcade-btn primary small-btn" type="button">SAVE &amp; EQUIP</button>
+      </div>
+    </div>
+
+    <!-- 4. RECORDS & TROPHY CASE MODAL -->
+    <div id="records-overlay" class="overlay hidden">
+      <div class="jp-board settings-board">
+        <div class="festival-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2 class="settings-title">SHOGUN RECORDS</h2>
+        <div class="score-grid">
+          <div class="score-tile">
+            <small>EASY BEST</small>
+            <strong id="rec-easy">--</strong>
+          </div>
+          <div class="score-tile">
+            <small>MEDIUM BEST</small>
+            <strong id="rec-medium">--</strong>
+          </div>
+          <div class="score-tile">
+            <small>CRAZY BEST</small>
+            <strong id="rec-crazy">--</strong>
+          </div>
+        </div>
+        <div class="score-grid two-col">
+          <div class="score-tile">
+            <small>STAGE CLEARS</small>
+            <strong id="rec-wins">0</strong>
+          </div>
+          <div class="score-tile">
+            <small>MUD WIPEOUTS</small>
+            <strong id="rec-mud">0</strong>
+          </div>
+        </div>
+        <button id="records-close-btn" class="arcade-btn wood small-btn" type="button">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- 5. SHOGUN'S HONEYCOMB MODE SELECTOR (Opened from PLAY -> Shogun's Honeycomb!) -->
+    <div id="menu-overlay" class="overlay hidden">
+      <div class="jp-board start-board">
+        <!-- Decorative Japanese Festival Bunting Header -->
+        <div class="festival-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <button id="honeycomb-back-btn" class="back-corner-btn" type="button">GAMES</button>
+
+        <div class="onair-strip">
+          <span class="onair-pill"><span class="live-dot"></span> LIVE BROADCAST</span>
+          <span class="jp-sub">将軍城 · ハニカム迷路</span>
+        </div>
+
+        <button id="settings-open-btn" class="settings-corner-btn" type="button" aria-label="Settings and Rules">
+          <svg class="gear-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm7.4-2.5l1.9-1.5-1.9-3.3-2.3.7a7.3 7.3 0 0 0-1.6-.9L15 5.5h-6l-.5 2.5a7.3 7.3 0 0 0-1.6.9l-2.3-.7L2.7 11.5 4.6 13a7.2 7.2 0 0 0 0 1.9l-1.9 1.5 1.9 3.3 2.3-.7c.5.4 1 .7 1.6.9l.5 2.5h6l.5-2.5c.6-.2 1.1-.5 1.6-.9l2.3.7 1.9-3.3-1.9-1.5c.1-.6.1-1.3 0-1.9z" fill="currentColor"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+
+        <div class="hero-crest">
+          <!-- Rich Multi-Layered Animated Shogun Castle Pagoda Emblem -->
+          <div class="emblem-stage hero-stage" aria-hidden="true">
+            <div class="emblem-rays gold-rays"></div>
+            <svg class="hero-svg" viewBox="0 0 120 120">
+              <defs>
+                <radialGradient id="castleBg" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ff6b4a"/>
+                  <stop offset="55%" stop-color="#c81d25"/>
+                  <stop offset="100%" stop-color="#5e0910"/>
+                </radialGradient>
+                <linearGradient id="goldBevel" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff7b2"/>
+                  <stop offset="45%" stop-color="#ffbe26"/>
+                  <stop offset="100%" stop-color="#a85a00"/>
+                </linearGradient>
+                <linearGradient id="roofTeal" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#2e8f6e"/>
+                  <stop offset="100%" stop-color="#113d2e"/>
+                </linearGradient>
+              </defs>
+              <!-- Outer Gold Medallion -->
+              <circle cx="60" cy="60" r="55" fill="url(#castleBg)" stroke="url(#goldBevel)" stroke-width="6"/>
+              <circle cx="60" cy="60" r="49" fill="none" stroke="#ffe78a" stroke-width="1.4" opacity="0.55"/>
+              <!-- Rising Sun Rays inside crest -->
+              <g opacity="0.22" fill="#ffe78a">
+                <polygon points="60,60 46,12 74,12"/>
+                <polygon points="60,60 95,22 108,44"/>
+                <polygon points="60,60 12,44 25,22"/>
+              </g>
+              <!-- Stone Castle Foundation -->
+              <polygon points="24,98 32,78 88,78 96,98" fill="#4f433b" stroke="#241c17" stroke-width="2.5"/>
+              <!-- Lower Pagoda Tier -->
+              <rect x="33" y="60" width="54" height="19" fill="#fff6e0" stroke="#3b1b0c" stroke-width="2.4"/>
+              <path d="M18,62 Q60,50 102,62 L94,54 Q60,44 26,54 Z" fill="url(#roofTeal)" stroke="#0d2920" stroke-width="2.5" stroke-linejoin="round"/>
+              <!-- Upper Pagoda Tier -->
+              <rect x="42" y="40" width="36" height="14" fill="#fff6e0" stroke="#3b1b0c" stroke-width="2.2"/>
+              <path d="M27,42 Q60,30 93,42 L84,33 Q60,24 36,33 Z" fill="url(#roofTeal)" stroke="#0d2920" stroke-width="2.5" stroke-linejoin="round"/>
+              <!-- Top Golden Roof Crest & Shachihoko Ornaments -->
+              <path d="M40,26 Q60,15 80,26 L72,20 L48,20 Z" fill="url(#goldBevel)" stroke="#5c2b04" stroke-width="2"/>
+              <circle cx="60" cy="17" r="4.5" fill="url(#goldBevel)" stroke="#5c2b04" stroke-width="1.8"/>
+              <!-- Glowing Castle Windows -->
+              <rect x="48" y="44" width="6" height="7" rx="1" fill="#ffdf5e" class="window-glow"/>
+              <rect x="66" y="44" width="6" height="7" rx="1" fill="#ffdf5e" class="window-glow"/>
+              <!-- Pulsing 3D Golden Honeycomb Gem in the Castle Gate -->
+              <g class="hex-pulse">
+                <polygon points="60,61 71,67.5 71,80.5 60,87 49,80.5 49,67.5" fill="url(#goldBevel)" stroke="#4a1c04" stroke-width="2.6" stroke-linejoin="round"/>
+                <polygon points="60,66 66.5,70 66.5,78 60,82 53.5,78 53.5,70" fill="#fff6b8" opacity="0.85"/>
+              </g>
+              <!-- Glossy Top Highlight Arc -->
+              <path d="M24,36 A44,44 0 0,1 96,36" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.28"/>
+            </svg>
+          </div>
+          <div class="hero-titles">
+            <div class="hero-kicker">SHOGUN CASTLE · 3D ARENA</div>
+            <h1>SHOGUN'S HONEYCOMB</h1>
+          </div>
+        </div>
+
+        <div class="mode-grid">
+          <!-- EASY MODE: Animated Swaying Golden Paper Lantern & Bamboo Medallion -->
+          <button class="ema-card active" data-mode="easy" type="button">
+            <span class="ema-ribbon easy">EASY</span>
+            <div class="mode-badge-stage easy-stage">
+              <div class="mode-aura easy-aura"></div>
+              <svg class="mode-art-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <radialGradient id="easyMed" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#38d97c"/>
+                    <stop offset="65%" stop-color="#158043"/>
+                    <stop offset="100%" stop-color="#0a4222"/>
+                  </radialGradient>
+                  <radialGradient id="lanternGlow" cx="50%" cy="48%" r="55%">
+                    <stop offset="0%" stop-color="#fffce0"/>
+                    <stop offset="55%" stop-color="#ffcf33"/>
+                    <stop offset="100%" stop-color="#e07b00"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#easyMed)" stroke="#f6c445" stroke-width="5"/>
+                <!-- Bamboo Leaves -->
+                <path d="M18,74 Q26,56 42,60 Q32,74 18,74 Z" fill="#6bf09c" stroke="#0b4a24" stroke-width="2"/>
+                <path d="M92,74 Q84,56 68,60 Q78,74 92,74 Z" fill="#6bf09c" stroke="#0b4a24" stroke-width="2"/>
+                <!-- Swaying Chochin Lantern -->
+                <g class="lantern-sway">
+                  <line x1="55" y1="14" x2="55" y2="26" stroke="#3b1d08" stroke-width="3"/>
+                  <rect x="44" y="24" width="22" height="6" rx="2" fill="#3b1d08"/>
+                  <ellipse cx="55" cy="52" rx="21" ry="23" fill="url(#lanternGlow)" stroke="#7a3b04" stroke-width="2.8"/>
+                  <path d="M35,44 Q55,48 75,44 M34,53 Q55,57 76,53 M36,62 Q55,66 74,62" fill="none" stroke="#b55d05" stroke-width="1.8" opacity="0.65"/>
+                  <rect x="45" y="73" width="20" height="6" rx="2" fill="#3b1d08"/>
+                  <path d="M55,79 L51,92 M55,79 L55,94 M55,79 L59,92" stroke="#ffcf33" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+                <!-- Twinkling Sparkles -->
+                <polygon class="sparkle-a" points="26,30 28,35 33,37 28,39 26,44 24,39 19,37 24,35" fill="#fff7b2"/>
+                <polygon class="sparkle-b" points="84,26 86,30 90,32 86,34 84,38 82,34 78,32 82,30" fill="#fff7b2"/>
+              </svg>
+            </div>
+            <strong>Easy Mode</strong>
+          </button>
+
+          <!-- MEDIUM MODE: Animated Samurai Kabuto Helmet & Spinning Golden Honeycomb -->
+          <button class="ema-card" data-mode="medium" type="button">
+            <span class="lock-badge hidden" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z" fill="currentColor"/></svg>
+            </span>
+            <span class="ema-ribbon medium">MEDIUM</span>
+            <div class="mode-badge-stage medium-stage">
+              <div class="mode-aura medium-aura"></div>
+              <svg class="mode-art-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <radialGradient id="medMed" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#4da3ff"/>
+                    <stop offset="65%" stop-color="#1855b0"/>
+                    <stop offset="100%" stop-color="#0b285c"/>
+                  </radialGradient>
+                  <linearGradient id="kabutoGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fff8bf"/>
+                    <stop offset="50%" stop-color="#ffbe26"/>
+                    <stop offset="100%" stop-color="#a85c00"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#medMed)" stroke="url(#kabutoGold)" stroke-width="5"/>
+                <!-- Rotating Honeycomb Halo -->
+                <polygon class="hex-halo-spin" points="55,15 89,35 89,75 55,95 21,75 21,35" fill="none" stroke="#ffdf6b" stroke-width="3" stroke-dasharray="10 6" opacity="0.6"/>
+                <!-- Samurai Kabuto Helmet -->
+                <g class="kabuto-bob">
+                  <!-- Neck Guard Plates (Shikoro) -->
+                  <path d="M22,70 Q55,62 88,70 L92,80 Q55,72 18,80 Z" fill="#173a78" stroke="#081836" stroke-width="2.5"/>
+                  <path d="M26,62 Q55,55 84,62 L88,71 Q55,64 22,71 Z" fill="#2153a6" stroke="#081836" stroke-width="2.5"/>
+                  <!-- Helmet Dome -->
+                  <path d="M30,61 C30,36 80,36 80,61 Z" fill="#163e85" stroke="#081836" stroke-width="2.8"/>
+                  <path d="M36,58 C38,44 52,40 55,40" fill="none" stroke="#78b8ff" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+                  <!-- Golden Crescent Horns (Kuwagata) -->
+                  <path d="M55,46 C44,44 30,32 24,18 C36,26 44,34 55,39 C66,34 74,26 86,18 C80,32 66,44 55,46 Z" fill="url(#kabutoGold)" stroke="#5c2b04" stroke-width="2.4" stroke-linejoin="round"/>
+                  <!-- Center Golden Honeycomb Emblem -->
+                  <polygon points="55,36 62,40 62,48 55,52 48,48 48,40" fill="url(#kabutoGold)" stroke="#5c2b04" stroke-width="2"/>
+                </g>
+              </svg>
+            </div>
+            <strong>Medium Mode</strong>
+          </button>
+
+          <!-- CRAZY MODE: Animated Flaming Emerald Oni Samurai Mask -->
+          <button class="ema-card" data-mode="crazy" type="button">
+            <span class="lock-badge hidden" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z" fill="currentColor"/></svg>
+            </span>
+            <span class="ema-ribbon crazy">CRAZY</span>
+            <div class="mode-badge-stage crazy-stage">
+              <div class="mode-aura crazy-aura"></div>
+              <svg class="mode-art-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <radialGradient id="crazyMed" cx="50%" cy="40%" r="65%">
+                    <stop offset="0%" stop-color="#ff5e3a"/>
+                    <stop offset="60%" stop-color="#b81422"/>
+                    <stop offset="100%" stop-color="#45050b"/>
+                  </radialGradient>
+                  <linearGradient id="oniGreen" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#35b867"/>
+                    <stop offset="100%" stop-color="#11542c"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#crazyMed)" stroke="#ffbe26" stroke-width="5"/>
+                <!-- Flickering Stylized Arcade Flames Behind Oni -->
+                <g class="oni-flames">
+                  <path d="M20,70 Q12,44 28,36 Q24,22 40,28 Q55,10 70,28 Q86,22 82,36 Q98,44 90,70 Z" fill="#ff9d1c" opacity="0.88"/>
+                  <path d="M28,72 Q22,50 36,42 Q55,22 74,42 Q88,50 82,72 Z" fill="#ffe156" opacity="0.85"/>
+                </g>
+                <!-- Sculpted Emerald Oni Samurai Mask -->
+                <g class="oni-rattle">
+                  <!-- Curved Golden Horns -->
+                  <path d="M35,38 C22,30 18,18 26,12 C28,22 36,26 44,32 Z" fill="#ffcf33" stroke="#4f1c04" stroke-width="2.4" stroke-linejoin="round"/>
+                  <path d="M75,38 C88,30 92,18 84,12 C82,22 74,26 66,32 Z" fill="#ffcf33" stroke="#4f1c04" stroke-width="2.4" stroke-linejoin="round"/>
+                  <!-- Mask Faceplate -->
+                  <path d="M28,42 Q55,28 82,42 L78,76 Q55,94 32,76 Z" fill="url(#oniGreen)" stroke="#092b16" stroke-width="3" stroke-linejoin="round"/>
+                  <!-- Angry Brows -->
+                  <path d="M35,48 L51,54 M75,48 L59,54" stroke="#092b16" stroke-width="4" stroke-linecap="round"/>
+                  <!-- Glowing Pulsing Oni Eyes -->
+                  <ellipse cx="43" cy="57" rx="6.5" ry="4.5" fill="#fff04d" stroke="#4a1204" stroke-width="2" class="oni-eye"/>
+                  <ellipse cx="67" cy="57" rx="6.5" ry="4.5" fill="#fff04d" stroke="#4a1204" stroke-width="2" class="oni-eye"/>
+                  <circle cx="44" cy="57" r="2.2" fill="#c81e2b"/>
+                  <circle cx="66" cy="57" r="2.2" fill="#c81e2b"/>
+                  <!-- Grinning Fanged Mouth -->
+                  <path d="M38,72 Q55,65 72,72 Q55,83 38,72 Z" fill="#4a090d" stroke="#092b16" stroke-width="2.2"/>
+                  <polygon points="42,72 46,66 49,73" fill="#fff"/>
+                  <polygon points="68,72 64,66 61,73" fill="#fff"/>
+                </g>
+              </svg>
+            </div>
+            <strong>Crazy Mode</strong>
+          </button>
+        </div>
+
+        <div id="mode-lock-toast" class="games-toast hidden" style="margin-bottom:12px;"></div>
+
+        <button id="play-btn" class="arcade-btn primary" type="button">
+          START THE SHOW!
+        </button>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL: Real Game Tabbed Settings (Audio · Graphics · How to Play) -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="jp-board settings-board">
+        <div class="festival-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <h2 class="settings-title">SETTINGS</h2>
+
+        <div class="settings-tabs" role="tablist">
+          <button class="stab active" data-tab="audio" type="button">AUDIO</button>
+          <button class="stab" data-tab="graphics" type="button">GRAPHICS</button>
+          <button class="stab" data-tab="rules" type="button">HOW TO PLAY</button>
+        </div>
+
+        <!-- TAB 1: AUDIO -->
+        <div class="stab-panel" id="tab-audio">
+          <div class="settings-section">
+            <div class="settings-row">
+              <strong>Master Audio</strong>
+              <button id="settings-mute-btn" class="arcade-btn gold tiny-btn" type="button">ON</button>
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Music Volume</span><strong id="music-vol-val">75%</strong></div>
+              <input id="music-vol-slider" type="range" min="0" max="100" value="75" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>SFX Volume</span><strong id="sfx-vol-val">85%</strong></div>
+              <input id="sfx-vol-slider" type="range" min="0" max="100" value="85" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: GRAPHICS & CAMERA -->
+        <div class="stab-panel hidden" id="tab-graphics">
+          <div class="settings-section">
+            <div class="settings-row">
+              <strong>Graphics Quality</strong>
+              <div class="seg-toggle">
+                <button class="seg-btn active" data-gfx="high" type="button">HIGH</button>
+                <button class="seg-btn" data-gfx="low" type="button">LOW</button>
+              </div>
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Camera Sensitivity</span><strong id="cam-sens-val">1.0x</strong></div>
+              <input id="cam-sens-slider" type="range" min="50" max="200" value="100" />
+            </div>
+            <div class="settings-row" style="margin-top:10px;">
+              <strong>Invert Camera Y</strong>
+              <button id="invert-y-btn" class="arcade-btn wood tiny-btn" type="button">OFF</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: HOW TO PLAY & CONTROLS -->
+        <div class="stab-panel hidden" id="tab-rules">
+          <div class="settings-section">
+            <h3>RULES</h3>
+            <p class="rules-text">
+              Burst through swinging Shoji doors, outrun the <strong>Emerald Samurai Guards</strong>,
+              and escape onto the Victory Land! If grabbed, rapidly tap <kbd>Space</kbd> to wiggle free.
+            </p>
+            <div class="rules-modes">
+              <div><strong>Easy:</strong> 2 Fair Guards · Golden Beacon · 3 Escapes · TV Cam</div>
+              <div><strong>Medium:</strong> 2 Searching Guards · Spacious Rooms · 2 Escapes · Smoke Bomb</div>
+              <div><strong>Crazy:</strong> 4 Searching Guards · First 2 Doors Safe · 3 Escapes · Smoke Bomb</div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <h3>CONTROLS</h3>
+            <div class="control-strip">
+              <span><kbd>WASD</kbd> Move</span>
+              <span><kbd>Drag</kbd>/<kbd>Q E</kbd> Look</span>
+              <span><kbd>Space</kbd> Dive-Roll</span>
+              <span><kbd>C</kbd> Cam / Smoke</span>
+            </div>
+          </div>
+          <div class="music-credit">
+            Music: "Monkeys Spinning Monkeys", "Scheming Weasel" &amp; "Run Amok" — Kevin MacLeod (CC BY 4.0)
+          </div>
+        </div>
+
+        <button id="settings-close-btn" class="arcade-btn primary small-btn" type="button">DONE</button>
+      </div>
+    </div>
+
+    <!-- IN-GAME BROADCAST DASHBOARD HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="tv-topbar">
+        <div class="tv-left">
+          <div class="tv-badge mode-badge" id="round-pill">Easy Mode</div>
+          <div class="tv-badge clock-badge">
+            <svg class="hud-svg clock-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/>
+              <line x1="12" y1="13" x2="12" y2="8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="clock-hand"/>
+              <line x1="9" y1="3" x2="15" y2="3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            <span id="timer-pill">00:00.0</span>
+          </div>
+          <div class="tv-badge hearts-badge" id="escape-pill" aria-label="Lives remaining"></div>
+        </div>
+        <div class="tv-right">
+          <div class="tv-badge doors-badge">
+            <svg class="hud-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/>
+              <line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="2"/>
+              <line x1="4" y1="10" x2="20" y2="10" stroke="currentColor" stroke-width="1.6"/>
+            </svg>
+            <span id="doors-pill">0 Doors</span>
+          </div>
+          <button id="peek-btn" class="tv-btn cam-btn" type="button">
+            <svg class="hud-svg rotor-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="rotor-blade"/>
+              <line x1="12" y1="6" x2="12" y2="11" stroke="currentColor" stroke-width="2.2"/>
+              <rect x="6" y="11" width="12" height="7" rx="3.5" fill="currentColor" opacity="0.28" stroke="currentColor" stroke-width="2.2"/>
+            </svg>
+            <span id="peek-label">TV Cam [C]</span>
+          </button>
+          <button id="mute-btn" class="tv-btn sfx-btn" type="button" aria-label="Toggle sound">
+            <span class="eq-bars" id="eq-bars" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span id="mute-label">SFX</span>
+          </button>
+          <button id="menu-btn" class="tv-btn" type="button">Menu</button>
+        </div>
+      </div>
+
+      <!-- Broadcast Ticker Banner with Animated SVG Icon -->
+      <div id="banner" class="tv-banner hidden">
+        <span id="banner-icon" class="banner-icon" aria-hidden="true"></span>
+        <span id="banner-text"></span>
+      </div>
+
+      <!-- Dramatic Wiggle-Free Escape Pop-Up -->
+      <div id="struggle-box" class="struggle-box hidden">
+        <div class="struggle-header">PRESS SPACE TO ESCAPE</div>
+        <div class="struggle-track">
+          <div id="struggle-fill" class="struggle-fill"></div>
+        </div>
+        <div class="struggle-time-track">
+          <div id="struggle-time-fill" class="struggle-time-fill"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Center Ability Gauges (Desktop) -->
+      <div id="desktop-gauges" class="bottom-gauges">
+        <div class="gauge" id="space-gauge">
+          <div id="space-callout" class="press-c-callout space-callout">PRESS [SPACE] DIVE-ROLL!</div>
+          <div class="gauge-label"><span>Dive Roll</span><kbd class="kbd-space">SPACE</kbd></div>
+          <div class="gauge-track"><div id="dash-fill" class="gauge-fill gold"></div></div>
+        </div>
+        <div class="gauge" id="c-gauge">
+          <div id="c-callout" class="press-c-callout hidden">PRESS [C]!</div>
+          <div class="gauge-label"><span id="c-ability-name">TV Cam</span><kbd>C</kbd></div>
+          <div class="gauge-track"><div id="peek-fill" class="gauge-fill blue"></div></div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="camera-swipe-zone" class="camera-swipe-zone"></div>
+        <div id="joystick-zone" class="joystick-zone">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="touch-actions">
+          <button id="btn-peek" class="touch-btn accent" type="button">TV Cam</button>
+          <button id="btn-dash" class="touch-btn primary" type="button">Dive Roll</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- END DASHBOARD: Handcrafted Japanese Game-Show Win / Mud Wipeout Signboard -->
+    <div id="end-overlay" class="overlay hidden">
+      <div id="end-card" class="jp-board end-board is-win">
+        <!-- Dripping Chocolate Mud Top-Overhang (visible on Mud Wipeout!) -->
+        <svg class="mud-drip-top" viewBox="0 0 520 72" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,0 L520,0 L520,26 C495,30 484,56 468,54 C452,52 448,26 422,28 C394,30 384,68 364,66 C344,64 342,26 312,26 C284,26 274,52 254,50 C236,48 232,24 202,24 C172,24 166,64 146,64 C126,64 122,28 94,28 C66,28 54,52 38,48 C22,44 14,26 0,28 Z" fill="#522d12"/>
+          <path d="M22,12 Q46,16 62,12 M136,14 Q162,18 186,12 M348,14 Q374,20 398,12" stroke="#8c552b" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.55"/>
+        </svg>
+
+        <!-- Festival Bunting Top (visible on Victory!) -->
+        <div class="festival-awning win-awning" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <!-- Slammed Japanese Hanko Stamp -->
+        <div id="end-hanko" class="hanko-stamp">
+          <span id="hanko-jp">突破</span>
+          <small id="hanko-en">CLEAR</small>
+        </div>
+
+        <!-- Center Emblem (Custom SVG Golden Crown+Rank OR Muddy Sneaker Splash!) -->
+        <div class="end-emblem-wrap">
+          <div class="sunburst-bg" aria-hidden="true"></div>
+          <div id="end-rank" class="end-emblem">
+            <span id="rank-letter">S</span>
+          </div>
+          <!-- Custom SVG Muddy Sneaker Sticking Out of Mud (shown on loss) -->
+          <svg id="mud-sneaker-svg" class="mud-emblem-svg hidden" viewBox="0 0 120 120" aria-hidden="true">
+            <ellipse cx="60" cy="94" rx="46" ry="15" fill="#4f2a10" stroke="#2e1606" stroke-width="3.5"/>
+            <ellipse cx="60" cy="92" rx="34" ry="8" fill="#70401c"/>
+            <!-- Mud splash plumes -->
+            <path d="M22,90 Q12,62 28,72 Q26,52 40,68 M98,90 Q108,60 92,72 Q96,48 80,68" fill="#5c3214" stroke="#2e1606" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- Contestant's blue legs & red sneakers KICKING with CSS animation! -->
+            <g class="mud-leg-left">
+              <rect x="42" y="42" width="13" height="48" rx="5" fill="#2272d6" stroke="#102b54" stroke-width="3"/>
+              <path d="M26,44 C26,31 46,28 54,36 L52,48 L28,48 Z" fill="#e32929" stroke="#4a0a0a" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="27" y="43" width="26" height="6" rx="2" fill="#fff" stroke="#4a0a0a" stroke-width="2"/>
+            </g>
+            <g class="mud-leg-right">
+              <rect x="65" y="42" width="13" height="48" rx="5" fill="#2272d6" stroke="#102b54" stroke-width="3"/>
+              <path d="M66,36 C74,28 94,31 94,44 L92,48 L68,48 Z" fill="#e32929" stroke="#4a0a0a" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="67" y="43" width="26" height="6" rx="2" fill="#fff" stroke="#4a0a0a" stroke-width="2"/>
+            </g>
+            <!-- Animated twinkling cartoon dizzy stars -->
+            <polygon class="dizzy-star-svg star-a" points="24,22 27,28 34,29 29,33 30,40 24,36 18,40 19,33 14,29 21,28" fill="#ffd447" stroke="#7a4406" stroke-width="2"/>
+            <polygon class="dizzy-star-svg star-b" points="94,16 96,21 102,22 98,25 99,31 94,28 89,31 90,25 86,22 92,21" fill="#ffd447" stroke="#7a4406" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <div id="end-stamp" class="end-ribbon">STAGE CLEAR!</div>
+        <h2 id="end-title">CONGRATULATIONS!</h2>
+        <p id="end-reason" class="board-copy end-copy"></p>
+
+        <div class="score-grid">
+          <div class="score-tile">
+            <small>TIME</small>
+            <strong id="stat-time">0.0s</strong>
+          </div>
+          <div class="score-tile">
+            <small>MODE</small>
+            <strong id="stat-mode">Easy</strong>
+          </div>
+          <div class="score-tile">
+            <small>DOORS PASSED</small>
+            <strong id="stat-doors">0</strong>
+          </div>
+        </div>
+
+        <div class="end-buttons">
+          <button id="retry-btn" class="arcade-btn gold" type="button">PLAY AGAIN</button>
+          <button id="back-menu-btn" class="arcade-btn wood" type="button">MAIN MENU</button>
+          <button id="next-btn" class="arcade-btn primary" type="button">NEXT ROUND</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
