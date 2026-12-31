@@ -270,7 +270,7 @@ export class HoneycombGameEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -329,6 +329,11 @@ export class HoneycombGameEngine {
       mud: createMudTexture(),
       grass: createGrassTexture(),
     };
+    // Crisp anisotropic filtering so angled walls, floors & EXIT signs stay razor-sharp on mobile & laptop!
+    const maxAniso = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    Object.values(this.textures).forEach((tex) => {
+      tex.anisotropy = maxAniso;
+    });
 
     this.raycaster = new THREE.Raycaster();
     this.wallMeshes = [];
@@ -355,7 +360,11 @@ export class HoneycombGameEngine {
   setGraphicsQuality(quality) {
     const isLow = quality === 'low';
     this.renderer.shadowMap.enabled = !isLow;
-    this.renderer.setPixelRatio(isLow ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25));
+    this.renderer.setPixelRatio(
+      isLow
+        ? Math.min(window.devicePixelRatio || 1, 1.35)
+        : Math.min(window.devicePixelRatio || 1, 2.0)
+    );
   }
 
   setCameraSensitivity(sens) {
