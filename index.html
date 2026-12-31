@@ -109,6 +109,14 @@
               <h1 class="home-title">SHOGUN CASTLE</h1>
               <div class="home-tagline">OUTRUN THE GUARDS · DODGE THE MUD · CLAIM THE CROWN</div>
               <div class="home-equipped" id="home-costume-badge">CONTESTANT: CLASSIC #42</div>
+              <div class="coin-wallet-pill" id="home-coin-wallet">
+                <svg class="coin-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" fill="#ffcf33" stroke="#7a4304" stroke-width="2.2"/>
+                  <rect x="9" y="9" width="6" height="6" rx="1" fill="#fff6b8" stroke="#7a4304" stroke-width="1.6"/>
+                </svg>
+                <span id="home-coins-text">0 COINS</span>
+                <span class="wallet-goal" id="home-coin-goal">· 30 FOR FRIEND RACE</span>
+              </div>
             </div>
 
             <button id="home-play-btn" class="arcade-btn primary home-play-cta" type="button">
@@ -841,6 +849,14 @@
             </svg>
             <span id="doors-pill">0 Doors</span>
           </div>
+          <div class="tv-badge coins-hud-badge" id="coins-hud-pill">
+            <svg class="coin-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#ffcf33" stroke="#7a4304" stroke-width="2.2"/>
+              <rect x="9" y="9" width="6" height="6" rx="1" fill="#fff6b8" stroke="#7a4304" stroke-width="1.6"/>
+            </svg>
+            <span id="hud-coins-val">0</span>
+          </div>
+          <button id="view-toggle-btn" class="tv-btn view-btn" type="button" aria-label="Switch 1st or 3rd person view">3P [V]</button>
           <button id="peek-btn" class="tv-btn cam-btn" type="button">
             <svg class="hud-svg rotor-svg" viewBox="0 0 24 24" aria-hidden="true">
               <line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="rotor-blade"/>
@@ -965,8 +981,8 @@
             <strong id="stat-time">0.0s</strong>
           </div>
           <div class="score-tile">
-            <small>MODE</small>
-            <strong id="stat-mode">Easy</strong>
+            <small>COINS EARNED</small>
+            <strong id="stat-coins">+0</strong>
           </div>
           <div class="score-tile">
             <small>DOORS PASSED</small>
@@ -976,7 +992,8 @@
 
         <div class="end-buttons">
           <button id="retry-btn" class="arcade-btn gold" type="button">PLAY AGAIN</button>
-          <button id="back-menu-btn" class="arcade-btn wood" type="button">MAIN MENU</button>
+          <button id="share-btn" class="arcade-btn share-arcade-btn" type="button">SHARE RUN</button>
+          <button id="back-menu-btn" class="arcade-btn wood" type="button">MENU</button>
           <button id="next-btn" class="arcade-btn primary" type="button">NEXT ROUND</button>
         </div>
       </div>
