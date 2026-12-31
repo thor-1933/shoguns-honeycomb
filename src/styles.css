@@ -2063,9 +2063,10 @@ kbd {
 .gauge-fill.gold { background: linear-gradient(90deg, #f59e0b, #ffe066); }
 .gauge-fill.blue { background: linear-gradient(90deg, #2563eb, #60a5fa); }
 
-/* Wiggle-Free Escape Pop-Up (directly tappable on mobile!) */
+/* Wiggle-Free Escape Pop-Up (z-index 60 ABOVE touch swipe zones so mobile taps ALWAYS work!) */
 .struggle-box {
   position: fixed;
+  z-index: 60;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -2077,8 +2078,13 @@ kbd {
   text-align: center;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: manipulation;
   box-shadow: 0 10px 0 var(--crimson-dark), 0 22px 50px rgba(0, 0, 0, 0.6);
   animation: wiggleShake 0.12s infinite alternate;
+}
+
+.struggle-box:active {
+  filter: brightness(1.08);
 }
 
 @keyframes wiggleShake {
@@ -2234,61 +2240,265 @@ body.is-touch .tv-topbar .cam-btn {
   display: none;
 }
 
-@media (max-height: 500px) {
+@media (max-height: 520px) {
   .overlay {
-    padding: 8px;
-    align-items: flex-start;
+    padding: 6px 10px;
+    align-items: center;
+    overflow: hidden;
   }
   .jp-board {
-    padding: 18px 16px 14px;
+    padding: 14px 16px 12px;
     border-width: 4px;
     border-radius: 18px;
-    max-height: 94dvh;
-    overflow-y: auto;
+    max-height: 96dvh;
+    overflow: hidden;
+  }
+  .festival-awning {
+    height: 9px;
+  }
+  .onair-strip {
+    margin-top: 0;
+    margin-bottom: 4px;
+  }
+  .onair-pill {
+    padding: 2px 8px;
+    font-size: 0.62rem;
+  }
+  .jp-sub {
+    font-size: 0.68rem;
+  }
+  /* HOME BOARD: Clean 2-column landscape layout — 100% fits without scrolling! */
+  .home-board {
+    width: min(680px, 96vw);
+  }
+  .home-main-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 14px;
+    align-items: center;
   }
   .home-stage {
-    width: 68px;
-    height: 68px;
+    width: 58px;
+    height: 58px;
   }
   .home-stage .hero-svg {
-    width: 64px;
-    height: 64px;
+    width: 54px;
+    height: 54px;
   }
   .home-title {
-    font-size: 2.1rem;
+    font-size: 1.85rem;
+    -webkit-text-stroke: 1.6px #471508;
+    text-shadow: 0 3px 0 #471508;
+  }
+  .home-tagline {
+    display: none;
+  }
+  .home-equipped {
+    font-size: 0.62rem;
+    padding: 2px 10px;
   }
   .home-hero {
     margin-bottom: 8px;
-    gap: 3px;
+    gap: 2px;
   }
   .home-play-cta {
-    padding: 10px 20px;
-    font-size: 1.35rem;
-    margin-bottom: 10px;
+    padding: 9px 18px;
+    font-size: 1.25rem;
+    margin-bottom: 0;
   }
   .hub-tile-btn {
-    padding: 7px 6px;
+    padding: 8px 4px 6px;
   }
   .hub-svg {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
+  }
+  .hub-tile-btn strong {
+    font-size: 0.92rem;
   }
   .hub-hint {
     display: none;
   }
-  .mode-badge-stage {
-    width: 58px;
-    height: 58px;
+  .home-bottom-pills {
+    margin-top: 8px;
   }
-  .mode-art-svg {
-    width: 56px;
-    height: 56px;
+  .home-music-pill {
+    padding: 4px 10px;
+    font-size: 0.64rem;
+  }
+  /* GAMES SELECTOR: All 5 games in 1 clean horizontal row — zero scroll! */
+  .games-board {
+    width: min(760px, 97vw);
+  }
+  .games-title {
+    font-size: 1.6rem;
+    margin-bottom: 8px;
+  }
+  .games-grid {
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 7px;
+  }
+  .game-tile {
+    padding: 7px 4px 6px;
+    gap: 3px;
   }
   .game-tile-svg,
   .map-art-wrap {
+    width: 48px;
+    height: 48px;
+  }
+  .game-tile strong {
+    font-size: 0.84rem;
+  }
+  .map-unlock-sub {
+    display: none;
+  }
+  .games-toast {
+    margin-top: 6px;
+    padding: 4px 12px;
+    font-size: 0.72rem;
+  }
+  /* HONEYCOMB MODES/ROUNDS PAGE: All 3 modes + START button 100% visible, zero scroll! */
+  .start-board {
+    width: min(640px, 96vw);
+  }
+  .hero-crest {
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .emblem-stage {
+    width: 52px;
+    height: 52px;
+  }
+  .hero-svg {
+    width: 48px;
+    height: 48px;
+  }
+  .start-board h1 {
+    font-size: 1.65rem;
+    -webkit-text-stroke: 1.4px #471508;
+    text-shadow: 0 3px 0 #471508;
+  }
+  .mode-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .ema-card {
+    padding: 7px 6px 6px;
+    gap: 2px;
+  }
+  .mode-badge-stage {
+    width: 48px;
+    height: 48px;
+    margin: 1px 0;
+  }
+  .mode-art-svg {
+    width: 46px;
+    height: 46px;
+  }
+  .ema-card strong {
+    font-size: 0.96rem;
+  }
+  .start-board .arcade-btn.primary {
+    padding: 8px 26px;
+    font-size: 1.25rem;
+  }
+  .back-corner-btn,
+  .settings-corner-btn {
+    top: 14px;
+    padding: 4px 9px;
+    font-size: 0.7rem;
+  }
+  /* END SCORECARD: Zero scroll! */
+  .end-board {
+    width: min(520px, 95vw);
+    padding-top: 24px;
+  }
+  .mud-drip-top {
+    height: 30px;
+  }
+  .end-emblem-wrap {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 2px;
+  }
+  .end-emblem {
     width: 54px;
     height: 54px;
   }
+  .end-emblem span {
+    font-size: 2rem;
+  }
+  .mud-emblem-svg {
+    width: 64px;
+    height: 64px;
+  }
+  .end-ribbon {
+    padding: 2px 12px;
+    font-size: 0.84rem;
+    margin-bottom: 2px;
+  }
+  .end-board h2 {
+    font-size: 1.55rem;
+    margin: 2px 0;
+  }
+  .end-copy {
+    font-size: 0.76rem;
+    margin-bottom: 6px;
+  }
+  .score-grid {
+    margin: 6px 0 10px;
+    gap: 7px;
+  }
+  .score-tile {
+    padding: 5px 4px;
+  }
+  .score-tile strong {
+    font-size: 1.15rem;
+  }
+  .end-buttons .arcade-btn {
+    padding: 7px 15px;
+    font-size: 0.98rem;
+  }
+  /* CHARACTER CUSTOMIZER: Compact 2-col fit without scrolling! */
+  .customizer-board {
+    width: min(700px, 97vw);
+    padding: 12px 14px 10px;
+  }
+  .settings-title {
+    font-size: 1.45rem;
+    margin: 0 0 6px;
+  }
+  .customizer-layout {
+    grid-template-columns: 145px 1fr !important;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .avatar-preview-wrap {
+    flex-direction: column !important;
+    padding: 6px;
+    gap: 4px;
+  }
+  #avatar-preview-canvas {
+    width: 126px !important;
+    height: 152px !important;
+  }
+  .customizer-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 10px;
+    padding: 8px 10px;
+  }
+  .swatch {
+    width: 21px;
+    height: 21px;
+  }
+  .style-chip {
+    padding: 2px 7px;
+    font-size: 0.68rem;
+  }
+  /* IN-GAME MOBILE LANDSCAPE HUD */
   .tv-topbar {
     top: calc(6px + var(--safe-top));
   }
@@ -2302,23 +2512,21 @@ body.is-touch .tv-topbar .cam-btn {
     width: 17px;
     height: 17px;
   }
-  /* Keep in-game ticker ultra-compact at the very top so center gameplay stays 100% clear! */
   .tv-banner {
-    top: calc(40px + var(--safe-top));
+    top: calc(38px + var(--safe-top));
     padding: 3px 12px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
   .banner-icon,
   .banner-icon svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
-  /* Keep escape popup in lower-center on short landscape phones so you still see your character! */
   .struggle-box {
     top: auto;
     bottom: 14px;
     transform: translateX(-50%);
-    width: min(300px, 76vw);
+    width: min(290px, 68vw);
     padding: 10px 14px;
     animation: none;
   }
