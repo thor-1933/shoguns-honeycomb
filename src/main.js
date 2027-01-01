@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GameShowAudio } from './game/audio.js';
 import { HoneycombGameEngine } from './game/engine.js';
+import { SkippingStonesEngine } from './game/stonesEngine.js';
+import { BridgeBlitzEngine } from './game/bridgeEngine.js';
 import { createContestantModel, DEFAULT_APPEARANCE } from './game/models.js';
 import { InputController } from './controls/input.js';
 
@@ -55,6 +57,8 @@ const recWins = document.getElementById('rec-wins');
 const recMud = document.getElementById('rec-mud');
 
 const menuOverlay = document.getElementById('menu-overlay');
+const modeSelectKicker = document.getElementById('mode-select-kicker');
+const modeSelectTitle = document.getElementById('mode-select-title');
 const honeycombBackBtn = document.getElementById('honeycomb-back-btn');
 const modeCards = document.querySelectorAll('.ema-card');
 const modeLockToast = document.getElementById('mode-lock-toast');
@@ -78,12 +82,15 @@ const struggleFill = document.getElementById('struggle-fill');
 const struggleTimeFill = document.getElementById('struggle-time-fill');
 const dashFill = document.getElementById('dash-fill');
 const spaceCallout = document.getElementById('space-callout');
+const spaceAbilityName = document.getElementById('space-ability-name');
+const cGaugeEl = document.getElementById('c-gauge');
 const peekFill = document.getElementById('peek-fill');
 const peekBtn = document.getElementById('peek-btn');
 const peekLabel = document.getElementById('peek-label');
 const cAbilityName = document.getElementById('c-ability-name');
 const cCallout = document.getElementById('c-callout');
 const btnPeekTouch = document.getElementById('btn-peek');
+const btnDashTouch = document.getElementById('btn-dash');
 const muteBtn = document.getElementById('mute-btn');
 const eqBars = document.getElementById('eq-bars');
 const muteLabel = document.getElementById('mute-label');
@@ -123,7 +130,32 @@ const nextBtn = document.getElementById('next-btn');
 const retryBtn = document.getElementById('retry-btn');
 const backMenuBtn = document.getElementById('back-menu-btn');
 
+const GAME_META = {
+  honeycomb: {
+    id: 'honeycomb',
+    title: "SHOGUN'S HONEYCOMB",
+    kicker: 'SHOGUN CASTLE · 3D MAZE ARENA',
+    spaceLabel: 'Dive Roll',
+    spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
+  },
+  stones: {
+    id: 'stones',
+    title: 'SKIPPING STONES',
+    kicker: 'SHOGUN CASTLE · MUD LAKE CROSSING',
+    spaceLabel: 'Jump',
+    spaceCallout: 'PRESS [SPACE] TO JUMP!',
+  },
+  bridge: {
+    id: 'bridge',
+    title: 'BRIDGE BLITZ',
+    kicker: 'SHOGUN CASTLE · SWAYING MUD CANYON',
+    spaceLabel: 'Dive Roll',
+    spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
+  },
+};
+
 const MODE_ORDER = ['easy', 'medium', 'crazy'];
+let selectedGame = 'honeycomb';
 let selectedMode = 'easy';
 let autoNextTimerId = null;
 let autoNextCountdown = 0;
@@ -137,39 +169,65 @@ function clearAutoNext() {
   nextBtn.textContent = 'NEXT ROUND';
 }
 
-function loadUnlockedModes() {
+function loadUnlockedByGame() {
   const rec = loadRecords();
-  let saved = {};
+  let legacy = {};
+  let byGame = {};
   try {
-    saved = JSON.parse(localStorage.getItem('shogun_unlocked') || '{}');
+    legacy = JSON.parse(localStorage.getItem('shogun_unlocked') || '{}');
+    byGame = JSON.parse(localStorage.getItem('shogun_unlocked_maps') || '{}');
   } catch {}
   return {
-    easy: true,
-    medium: Boolean(saved.medium || rec.easy),
-    crazy: Boolean(saved.crazy || rec.medium),
+    honeycomb: {
+      easy: true,
+      medium: Boolean(byGame.honeycomb?.medium || legacy.medium || rec.easy),
+      crazy: Boolean(byGame.honeycomb?.crazy || legacy.crazy || rec.medium),
+    },
+    stones: {
+      easy: true,
+      medium: Boolean(byGame.stones?.medium),
+      crazy: Boolean(byGame.stones?.crazy),
+    },
+    bridge: {
+      easy: true,
+      medium: Boolean(byGame.bridge?.medium),
+      crazy: Boolean(byGame.bridge?.crazy),
+    },
   };
 }
 
-let unlockedModes = loadUnlockedModes();
+let unlockedByGame = loadUnlockedByGame();
+
+function getUnlockedModes() {
+  return unlockedByGame[selectedGame] || unlockedByGame.honeycomb;
+}
 
 function unlockNextMode(completedMode) {
-  if (completedMode === 'easy') unlockedModes.medium = true;
-  if (completedMode === 'medium') unlockedModes.crazy = true;
+  const u = getUnlockedModes();
+  if (completedMode === 'easy') u.medium = true;
+  if (completedMode === 'medium') u.crazy = true;
   try {
-    localStorage.setItem('shogun_unlocked', JSON.stringify(unlockedModes));
+    localStorage.setItem('shogun_unlocked_maps', JSON.stringify(unlockedByGame));
+    if (selectedGame === 'honeycomb') {
+      localStorage.setItem('shogun_unlocked', JSON.stringify(u));
+    }
   } catch {}
   syncModeLocksUI();
 }
 
 function syncModeLocksUI() {
+  const u = getUnlockedModes();
+  const meta = GAME_META[selectedGame] || GAME_META.honeycomb;
+  if (modeSelectTitle) modeSelectTitle.textContent = meta.title;
+  if (modeSelectKicker) modeSelectKicker.textContent = meta.kicker;
   modeCards.forEach((card) => {
     const mId = card.dataset.mode;
-    const isLocked = !unlockedModes[mId];
+    const isLocked = !u[mId];
     card.classList.toggle('locked', isLocked);
     const lockEl = card.querySelector('.lock-badge');
     if (lockEl) lockEl.classList.toggle('hidden', !isLocked);
   });
-  if (!unlockedModes[selectedMode]) {
+  if (!u[selectedMode]) {
     selectedMode = 'easy';
     modeCards.forEach((c) => c.classList.toggle('active', c.dataset.mode === 'easy'));
   }
@@ -314,14 +372,16 @@ function syncCustomizerUI() {
   try {
     localStorage.setItem('shogun_appearance', JSON.stringify(playerAppearance));
   } catch {}
-  if (typeof engine !== 'undefined') engine.setAppearance(playerAppearance);
+  if (typeof engines !== 'undefined') {
+    Object.values(engines).forEach((eng) => eng.setAppearance(playerAppearance));
+  }
   rebuildAvatarPreview();
 }
 
 modeCards.forEach((card) => {
   card.addEventListener('click', () => {
     const mId = card.dataset.mode;
-    if (!unlockedModes[mId]) {
+    if (!getUnlockedModes()[mId]) {
       card.classList.remove('shake-lock');
       void card.offsetWidth;
       card.classList.add('shake-lock');
@@ -361,14 +421,20 @@ const HEART_LOST_SVG =
 
 let lastHeartSig = '';
 
-const engine = new HoneycombGameEngine(canvas, audio, {
+const engineCallbacks = {
   onMudLensSplat() {
     triggerMudLens();
   },
   onHUD(state) {
     roundPill.textContent = state.modeLabel;
     timerPill.textContent = formatClock(state.elapsed);
-    doorsPill.textContent = `${state.doorsOpened} Doors`;
+    if (selectedGame === 'stones') {
+      doorsPill.textContent = `${state.doorsOpened} Rows`;
+    } else if (selectedGame === 'bridge') {
+      doorsPill.textContent = `${state.doorsOpened}m`;
+    } else {
+      doorsPill.textContent = `${state.doorsOpened} Doors`;
+    }
     if (hudCoinsVal) hudCoinsVal.textContent = String(state.coinsEarned || 0);
     if (viewToggleBtn) viewToggleBtn.textContent = state.cameraView === 'fp' ? '1P [V]' : '3P [V]';
 
@@ -409,37 +475,48 @@ const engine = new HoneycombGameEngine(canvas, audio, {
       struggleBox.classList.add('hidden');
     }
 
+    const meta = GAME_META[selectedGame] || GAME_META.honeycomb;
+    if (spaceAbilityName) spaceAbilityName.textContent = meta.spaceLabel;
+    if (btnDashTouch) btnDashTouch.textContent = meta.spaceLabel;
+    if (spaceCallout) spaceCallout.textContent = meta.spaceCallout;
     dashFill.style.width = `${state.dashFrac * 100}%`;
     spaceCallout.classList.toggle('hidden', !state.suggestSpace);
-    peekFill.style.width = `${state.peekActive ? 100 : state.peekFrac * 100}%`;
 
-    const isSmoke = state.cAbilityType === 'smoke';
-    const baseName = isSmoke ? 'Smoke Bomb' : 'TV Cam';
-    cAbilityName.textContent = baseName;
-    btnPeekTouch.textContent = state.peekReady ? baseName : `${Math.ceil(state.peekCooldown)}s`;
-    btnPeekTouch.classList.toggle('smoke-mode', isSmoke);
-    btnPeekTouch.classList.toggle('disabled', !state.peekReady && !state.peekActive);
-    btnPeekTouch.classList.toggle('pulse-hint', Boolean(state.suggestC));
-    peekBtn.classList.toggle('smoke-mode', isSmoke);
-    peekBtn.classList.toggle('pulse-hint', Boolean(state.suggestC));
-    cCallout.classList.toggle('hidden', !state.suggestC);
-    cCallout.textContent = isSmoke ? 'PRESS [C] SMOKE!' : 'PRESS [C] CAM!';
+    const hasCAbility = state.cAbilityType && state.cAbilityType !== 'none';
+    if (cGaugeEl) cGaugeEl.classList.toggle('hidden', !hasCAbility);
+    peekBtn.classList.toggle('hidden', !hasCAbility);
+    btnPeekTouch.classList.toggle('hidden', !hasCAbility);
 
-    if (state.peekActive) {
-      peekLabel.textContent = 'LIVE CAM!';
-      peekBtn.classList.remove('disabled');
-    } else if (!state.peekReady) {
-      peekLabel.textContent = `${baseName} ${Math.ceil(state.peekCooldown)}s`;
-      peekBtn.classList.add('disabled');
-    } else {
-      peekLabel.textContent = `${baseName} [C]`;
-      peekBtn.classList.remove('disabled');
+    if (hasCAbility) {
+      peekFill.style.width = `${state.peekActive ? 100 : state.peekFrac * 100}%`;
+      const isSmoke = state.cAbilityType === 'smoke';
+      const baseName = isSmoke ? 'Smoke Bomb' : 'TV Cam';
+      cAbilityName.textContent = baseName;
+      btnPeekTouch.textContent = state.peekReady ? baseName : `${Math.ceil(state.peekCooldown)}s`;
+      btnPeekTouch.classList.toggle('smoke-mode', isSmoke);
+      btnPeekTouch.classList.toggle('disabled', !state.peekReady && !state.peekActive);
+      btnPeekTouch.classList.toggle('pulse-hint', Boolean(state.suggestC));
+      peekBtn.classList.toggle('smoke-mode', isSmoke);
+      peekBtn.classList.toggle('pulse-hint', Boolean(state.suggestC));
+      cCallout.classList.toggle('hidden', !state.suggestC);
+      cCallout.textContent = isSmoke ? 'PRESS [C] SMOKE!' : 'PRESS [C] CAM!';
+
+      if (state.peekActive) {
+        peekLabel.textContent = 'LIVE CAM!';
+        peekBtn.classList.remove('disabled');
+      } else if (!state.peekReady) {
+        peekLabel.textContent = `${baseName} ${Math.ceil(state.peekCooldown)}s`;
+        peekBtn.classList.add('disabled');
+      } else {
+        peekLabel.textContent = `${baseName} [C]`;
+        peekBtn.classList.remove('disabled');
+      }
     }
   },
   onRoundEnd({ won, modeId, modeLabel, time, doorsOpened, coinsEarned = 0, reason }) {
     saveRecord(won, modeId, time);
     addCoins(coinsEarned);
-    lastRunSummary = { won, modeLabel, time, coinsEarned, doorsOpened };
+    lastRunSummary = { won, gameId: selectedGame, modeLabel, time, coinsEarned, doorsOpened };
     if (won) unlockNextMode(modeId);
     clearAutoNext();
     struggleBox.classList.add('hidden');
@@ -465,7 +542,7 @@ const engine = new HoneycombGameEngine(canvas, audio, {
       endStamp.textContent = 'MUD WIPEOUT!';
       endRank.classList.add('hidden');
       mudSneakerSvg.classList.remove('hidden');
-      endTitle.textContent = 'TOSSED IN THE MUD!';
+      endTitle.textContent = selectedGame === 'honeycomb' ? 'TOSSED IN THE MUD!' : 'SPLASHED IN THE MUD!';
     }
 
     endReason.textContent = reason;
@@ -492,7 +569,17 @@ const engine = new HoneycombGameEngine(canvas, audio, {
       }, 1000);
     }
   },
-});
+};
+
+const honeycombEngine = new HoneycombGameEngine(canvas, audio, engineCallbacks);
+const stonesEngine = new SkippingStonesEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
+const bridgeEngine = new BridgeBlitzEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
+const engines = {
+  honeycomb: honeycombEngine,
+  stones: stonesEngine,
+  bridge: bridgeEngine,
+};
+let activeEngine = honeycombEngine;
 
 const input = new InputController({
   canvas,
@@ -503,7 +590,7 @@ const input = new InputController({
   cameraSwipeZoneEl: document.getElementById('camera-swipe-zone'),
   btnDashEl: document.getElementById('btn-dash'),
   btnPeekEl: document.getElementById('btn-peek'),
-  onCameraDelta: (dx, dy) => engine.rotateCamera(dx, dy),
+  onCameraDelta: (dx, dy) => activeEngine.rotateCamera(dx, dy),
 });
 
 function supportsFullscreenApi() {
@@ -556,7 +643,7 @@ function updateOrientationPrompt() {
     }
   }
   rotateOverlay.classList.toggle('hidden', !blockPlay);
-  engine.resize();
+  Object.values(engines).forEach((eng) => eng.resize());
 }
 
 homeFsPill.addEventListener('click', () => toggleFullscreen());
@@ -567,7 +654,8 @@ function launchMode(mId) {
   clearAutoNext();
   input.reset();
   if (input.mode === 'touch') enterFullscreenLandscape();
-  if (!unlockedModes[mId]) mId = 'easy';
+  const u = getUnlockedModes();
+  if (!u[mId]) mId = 'easy';
   selectedMode = mId;
   modeCards.forEach((c) => c.classList.toggle('active', c.dataset.mode === mId));
   clearMudLens();
@@ -577,17 +665,23 @@ function launchMode(mId) {
   menuOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   hudEl.classList.remove('hidden');
-  engine.setAppearance(playerAppearance);
-  engine.startMode(mId);
+
+  Object.values(engines).forEach((eng) => eng.stop());
+  activeEngine = engines[selectedGame] || honeycombEngine;
+  activeEngine.resize();
+  activeEngine.setAppearance(playerAppearance);
+  activeEngine.startMode(mId);
 }
 
 // Apply saved Settings & Character Appearance on boot
 function applyAllSettings() {
   audio.setMusicVolume(userSettings.musicVol / 100);
   audio.setSfxVolume(userSettings.sfxVol / 100);
-  engine.setGraphicsQuality(userSettings.graphics);
-  engine.setCameraSensitivity(userSettings.camSens / 100);
-  engine.setInvertY(userSettings.invertY);
+  Object.values(engines).forEach((eng) => {
+    eng.setGraphicsQuality(userSettings.graphics);
+    eng.setCameraSensitivity(userSettings.camSens / 100);
+    eng.setInvertY(userSettings.invertY);
+  });
 
   musicVolSlider.value = String(userSettings.musicVol);
   musicVolVal.textContent = `${userSettings.musicVol}%`;
@@ -606,14 +700,14 @@ syncCoinsUI();
 
 // Toggle 1st-Person / 3rd-Person camera with [V] key or HUD button, and instant Retry with [R]!
 viewToggleBtn.addEventListener('click', () => {
-  const v = engine.toggleCameraView();
+  const v = activeEngine.toggleCameraView();
   viewToggleBtn.textContent = v === 'fp' ? '1P [V]' : '3P [V]';
 });
 
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'KeyV' && !hudEl.classList.contains('hidden')) {
-    const v = engine.toggleCameraView();
+    const v = activeEngine.toggleCameraView();
     viewToggleBtn.textContent = v === 'fp' ? '1P [V]' : '3P [V]';
   } else if (e.code === 'KeyR' && !endOverlay.classList.contains('hidden')) {
     launchMode(selectedMode);
@@ -623,9 +717,10 @@ window.addEventListener('keydown', (e) => {
 shareBtn.addEventListener('click', async () => {
   clearAutoNext();
   const s = lastRunSummary;
+  const gTitle = (GAME_META[s?.gameId] || GAME_META.honeycomb).title;
   const text = s && s.won
-    ? `I escaped Shogun's Honeycomb (${s.modeLabel}) in ${s.time}s and earned +${s.coinsEarned} coins! Beat my time: https://shoguns-honeycomb.vercel.app`
-    : `Shogun's Guard spun me like a helicopter and threw me into the Mud Pit after ${s ? s.doorsOpened : 0} doors! Try escaping: https://shoguns-honeycomb.vercel.app`;
+    ? `I cleared ${gTitle} (${s.modeLabel}) in ${s.time}s and earned +${s.coinsEarned} coins! Beat my time: https://shoguns-honeycomb.vercel.app`
+    : `I wiped out straight into the Mud Pit on ${gTitle}! Think you can beat it? https://shoguns-honeycomb.vercel.app`;
   try {
     if (navigator.share) {
       await navigator.share({ title: "Shogun's Honeycomb", text, url: 'https://shoguns-honeycomb.vercel.app' });
@@ -692,16 +787,15 @@ honeycombBackBtn.addEventListener('click', () => {
 });
 
 const LOCKED_MAP_MSGS = {
-  stones: 'Skipping Stones is currently IN DEVELOPMENT — play Shogun\'s Honeycomb now!',
-  bridge: 'Bridge Blitz is currently IN DEVELOPMENT — play Shogun\'s Honeycomb now!',
-  boulder: 'Boulder Dash is currently IN DEVELOPMENT — play Shogun\'s Honeycomb now!',
-  doordash: 'Door Dash is currently IN DEVELOPMENT — play Shogun\'s Honeycomb now!',
+  boulder: 'Boulder Dash is currently IN DEVELOPMENT — play Honeycomb, Skipping Stones, or Bridge Blitz now!',
+  doordash: 'Door Dash is currently IN DEVELOPMENT — play Honeycomb, Skipping Stones, or Bridge Blitz now!',
 };
 
 gameTiles.forEach((tile) => {
   tile.addEventListener('click', () => {
     const g = tile.dataset.game;
-    if (g === 'honeycomb') {
+    if (g === 'honeycomb' || g === 'stones' || g === 'bridge') {
+      selectedGame = g;
       syncModeLocksUI();
       modeLockToast.classList.add('hidden');
       gamesOverlay.classList.add('hidden');
@@ -771,7 +865,9 @@ backMenuBtn.addEventListener('click', () => {
   clearMudLens();
   endOverlay.classList.add('hidden');
   homeOverlay.classList.remove('hidden');
-  engine.initMenuBackdrop();
+  Object.values(engines).forEach((eng) => eng.stop());
+  activeEngine = honeycombEngine;
+  honeycombEngine.initMenuBackdrop();
   audio.startMenuMusic();
 });
 menuBtn.addEventListener('click', () => {
@@ -781,7 +877,9 @@ menuBtn.addEventListener('click', () => {
   hudEl.classList.add('hidden');
   struggleBox.classList.add('hidden');
   homeOverlay.classList.remove('hidden');
-  engine.initMenuBackdrop();
+  Object.values(engines).forEach((eng) => eng.stop());
+  activeEngine = honeycombEngine;
+  honeycombEngine.initMenuBackdrop();
   audio.startMenuMusic();
 });
 function syncMuteUI(muted) {
@@ -882,10 +980,10 @@ function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
 
-  if (engine.running) {
+  if (activeEngine && activeEngine.running) {
     input.update(dt);
-    engine.update(dt, input);
-    engine.render();
+    activeEngine.update(dt, input);
+    activeEngine.render();
   }
   if (previewRenderer && previewAvatar && !costumesOverlay.classList.contains('hidden')) {
     previewAvatar.root.rotation.y += dt * 1.15;
