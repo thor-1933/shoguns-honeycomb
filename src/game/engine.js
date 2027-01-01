@@ -284,6 +284,11 @@ export class HoneycombGameEngine {
     }
   }
 
+  stop() {
+    this.running = false;
+    this._clearPendingTimeouts();
+  }
+
   _initThree() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
