@@ -804,6 +804,38 @@ export class GameShowAudio {
     });
   }
 
+  playStartWhistle() {
+    this.playStartGong();
+  }
+
+  playDashWhoosh() {
+    this.playDash();
+  }
+
+  playMudTossWhistle() {
+    this.playTossLaunch();
+  }
+
+  playPartyPopper() {
+    // Party popper bangs are already built into playVictoryFanfare()
+  }
+
+  playWarningBeep() {
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(780, now);
+    osc.frequency.setValueAtTime(980, now + 0.08);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
   playTossLaunch() {
     if (!this._ready()) return;
     const now = this.ctx.currentTime;
