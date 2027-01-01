@@ -19,6 +19,13 @@ import { createContestantModel, createGuardModel, createCastleBackdrop } from '.
 const WALL_H = 2.75;
 const WALL_T = 0.24;
 
+export const ARENA_THEMES = {
+  courtyard: { id: 'courtyard', name: 'Sunlit Courtyard', sky: 0x7ac7ff, fog: 0x9cd6ff, sun: 0xfff5dc, sunInt: 1.55, hemiSky: 0xd9f2ff, hemiGround: 0x7a9955, price: 0 },
+  lantern: { id: 'lantern', name: 'Night Lantern Maze', sky: 0x161b3a, fog: 0x242854, sun: 0xffb35c, sunInt: 1.25, hemiSky: 0x7b8cff, hemiGround: 0x3b2618, price: 60 },
+  snow: { id: 'snow', name: 'Snowy Bamboo', sky: 0xcce8ff, fog: 0xdff2ff, sun: 0xffffff, sunInt: 1.6, hemiSky: 0xeef8ff, hemiGround: 0x9fb8c9, price: 100 },
+  palace: { id: 'palace', name: 'Royal Gold Palace', sky: 0xffb85c, fog: 0xffd28a, sun: 0xffe9a8, sunInt: 1.7, hemiSky: 0xfff2cc, hemiGround: 0x96581c, price: 150 },
+};
+
 export const MODE_CONFIGS = {
   easy: {
     id: 'easy',
@@ -74,6 +81,42 @@ export const MODE_CONFIGS = {
     struggleRequired: 5,
     struggleTime: 1.6,
   },
+  daily: {
+    id: 'daily',
+    label: 'Daily Maze',
+    hexRadius: 3,
+    hexR: 4.5,
+    guardCount: 3,
+    patrolSpeed: 3.15,
+    chaseSpeed: 4.45,
+    whistlePause: 0.34,
+    clearCoins: 45,
+    showBeacon: false,
+    goldenExitDoor: true,
+    extraLoopChance: 0.12,
+    safeFirstDoors: 1,
+    escapes: 3,
+    struggleRequired: 5,
+    struggleTime: 1.8,
+  },
+  endless: {
+    id: 'endless',
+    label: 'Endless Floor 1',
+    hexRadius: 2,
+    hexR: 4.5,
+    guardCount: 2,
+    patrolSpeed: 2.8,
+    chaseSpeed: 3.95,
+    whistlePause: 0.42,
+    clearCoins: 15,
+    showBeacon: true,
+    goldenExitDoor: true,
+    extraLoopChance: 0.15,
+    safeFirstDoors: 0,
+    escapes: 3,
+    struggleRequired: 4,
+    struggleTime: 1.9,
+  },
 };
 
 function angleDiff(a, b) {
@@ -93,6 +136,15 @@ export class HoneycombGameEngine {
     this.modeId = 'easy';
     this.modeCfg = MODE_CONFIGS.easy;
     this.appearance = null;
+    this.upgrades = { speed: 0, grip: 0, cooldown: 0, magnet: 0 };
+    this.themeId = 'courtyard';
+    this.endlessFloor = 1;
+    this.dailySeed = null;
+    this.chiliTimer = 0;
+    this.powerups = [];
+    this.decoyObj = null;
+    this.slipTraps = [];
+    this._powerupGeo = new THREE.OctahedronGeometry(0.42, 0);
     this.camSensitivity = 1.0;
     this.invertY = false;
     this.cameraView = 'tp'; // 'tp' (3rd-person) | 'fp' (1st-person)
@@ -328,8 +380,8 @@ export class HoneycombGameEngine {
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 180);
 
     // Bright, joyful sunlit Japanese game-show outdoor lighting!
-    const hemi = new THREE.HemisphereLight(0xd9f2ff, 0x7a9955, 0.95);
-    this.scene.add(hemi);
+    this.hemi = new THREE.HemisphereLight(0xd9f2ff, 0x7a9955, 0.95);
+    this.scene.add(this.hemi);
 
     this.sun = new THREE.DirectionalLight(0xfff5dc, 1.55);
     this.sun.position.set(22, 36, 20);
@@ -385,6 +437,63 @@ export class HoneycombGameEngine {
     this.appearance = appearance;
   }
 
+  setUpgrades(upgrades) {
+    this.upgrades = { speed: 0, grip: 0, cooldown: 0, magnet: 0, ...(upgrades || {}) };
+  }
+
+  setTheme(themeId) {
+    const t = ARENA_THEMES[themeId] || ARENA_THEMES.courtyard;
+    this.themeId = t.id;
+    if (this.scene) {
+      this.scene.background = new THREE.Color(t.sky);
+      this.scene.fog = new THREE.Fog(t.fog, 36, 128);
+    }
+    if (this.sun) {
+      this.sun.color.setHex(t.sun);
+      this.sun.intensity = t.sunInt;
+    }
+    if (this.hemi) {
+      this.hemi.color.setHex(t.hemiSky);
+      this.hemi.groundColor.setHex(t.hemiGround);
+    }
+  }
+
+  reviveCurrentRun() {
+    if (!this.player || !this.maze) return;
+    this._clearPendingTimeouts();
+    const p = this.player;
+    const sc = this.maze.startCell;
+    p.x = sc.x;
+    p.z = sc.z;
+    p.y = 0;
+    p.vx = 0;
+    p.vz = 0;
+    p.mudTimer = 0;
+    p.shoveTimer = 0;
+    p.invulnTimer = 3.2;
+    p.model.body.position.y = 0;
+    p.model.body.rotation.set(0, 0, 0);
+    p.model.root.position.set(p.x, 0, p.z);
+    if (this.dizzyStars) {
+      this.particleGroup.remove(this.dizzyStars);
+      this.dizzyStars = null;
+    }
+    // Push guards away from start cell so revive is 100% fair!
+    for (const g of this.guards) {
+      if (Math.hypot(g.x - sc.x, g.z - sc.z) < 7.0) {
+        g.state = 'STUNNED';
+        g.stunTimer = 3.0;
+      }
+    }
+    this.escapesLeft = Math.max(1, this.escapesLeft + 1);
+    this.phase = 'playing';
+    this.running = true;
+    this.audio.playEscapePop();
+    this.audio.startMusic();
+    this._showBanner('REVIVED!! +1 HEART & 3s SHIELD!', 2.6, 'win');
+    this._pushHUD();
+  }
+
   setGraphicsQuality(quality) {
     const isLow = quality === 'low';
     this.renderer.shadowMap.enabled = !isLow;
@@ -412,17 +521,43 @@ export class HoneycombGameEngine {
     return this.cameraView;
   }
 
-  startMode(modeId = 'easy') {
+  startMode(modeId = 'easy', opts = {}) {
     this._clearPendingTimeouts();
-    const cfg = MODE_CONFIGS[modeId] || MODE_CONFIGS.easy;
+    const baseCfg = MODE_CONFIGS[modeId] || MODE_CONFIGS.easy;
+    const floor = Math.max(1, Number(opts.floor) || 1);
+    this.endlessFloor = floor;
+    this.dailySeed = opts.seed || null;
+    if (opts.upgrades) this.setUpgrades(opts.upgrades);
+
+    // Build dynamic config for Endless Floor Gauntlet scaling!
+    const cfg = { ...baseCfg };
+    if (cfg.id === 'endless') {
+      const f = floor - 1;
+      cfg.label = `Endless Floor ${floor}`;
+      cfg.hexRadius = floor >= 2 ? 3 : 2;
+      cfg.hexR = Math.max(4.1, 4.6 - f * 0.08);
+      cfg.guardCount = Math.min(5, 2 + Math.floor(floor / 2));
+      cfg.patrolSpeed = Math.min(4.1, 2.75 + f * 0.22);
+      cfg.chaseSpeed = Math.min(5.2, 3.85 + f * 0.24);
+      cfg.clearCoins = 15 + f * 10;
+      cfg.showBeacon = floor === 1;
+      cfg.goldenExitDoor = floor <= 3;
+      cfg.escapes = 3;
+      const themeOrder = ['courtyard', 'lantern', 'snow', 'palace'];
+      this.setTheme(opts.theme || themeOrder[f % themeOrder.length]);
+    } else {
+      this.setTheme(opts.theme || this.themeId || 'courtyard');
+    }
+
     this.modeId = cfg.id;
     this.modeCfg = cfg;
     this.phase = 'playing';
     this.time = 0;
     this.elapsed = 0;
     this.escapesLeft = cfg.escapes;
-    this.struggleRequired = cfg.struggleRequired;
-    this.struggleMaxTime = cfg.struggleTime;
+    const gripLv = this.upgrades.grip || 0;
+    this.struggleRequired = Math.max(2, cfg.struggleRequired - Math.floor((gripLv + 1) / 2));
+    this.struggleMaxTime = cfg.struggleTime + gripLv * 0.14;
     this.openedDoorIds = new Set();
     this.crazyAlerted = false;
     this.grabbingGuard = null;
@@ -432,6 +567,7 @@ export class HoneycombGameEngine {
     this.tossProgress = 0;
     this.peekTimer = 0;
     this.peekCooldown = 0;
+    this.chiliTimer = 0;
     this.screenShake = 0;
     this.camYaw = 0;
     this.camPitch = 0.34;
@@ -447,6 +583,9 @@ export class HoneycombGameEngine {
     this.victoryBalloons = [];
     this.partyCannons = [];
     this.coins = [];
+    this.powerups = [];
+    this.decoyObj = null;
+    this.slipTraps = [];
     this.coinsEarned = 0;
     this.coinCombo = 0;
     this.coinComboTimer = 0;
@@ -459,9 +598,10 @@ export class HoneycombGameEngine {
     this.mudLandTimer = 0;
     this.wallMeshes = [];
 
-    this.maze = generateHoneycombMaze(cfg.hexRadius, cfg.hexR, cfg.extraLoopChance);
+    this.maze = generateHoneycombMaze(cfg.hexRadius, cfg.hexR, cfg.extraLoopChance, this.dailySeed);
     this._build3DArena();
     this._spawnMazeCoins();
+    this._spawnPowerUps();
 
     const contestantModel = createContestantModel(this.appearance || undefined);
     this.worldGroup.add(contestantModel.root);
@@ -502,6 +642,10 @@ export class HoneycombGameEngine {
     for (let i = 0; i < cfg.guardCount; i++) {
       const cell = candidates[i % candidates.length];
       const model = createGuardModel();
+      const isBoss = i === 0 && (cfg.id === 'crazy' || (cfg.id === 'endless' && floor >= 2));
+      if (isBoss) {
+        model.root.scale.setScalar(1.52);
+      }
       model.root.position.set(cell.x, 0, cell.z);
       this.worldGroup.add(model.root);
 
@@ -510,10 +654,11 @@ export class HoneycombGameEngine {
         x: cell.x,
         z: cell.z,
         yaw: 0,
-        radius: 0.52,
+        radius: isBoss ? 0.62 : 0.52,
         speed: 0,
-        patrolSpeed: cfg.patrolSpeed,
-        chaseSpeed: cfg.chaseSpeed,
+        isBoss,
+        patrolSpeed: cfg.patrolSpeed * (isBoss ? 1.08 : 1.0),
+        chaseSpeed: cfg.chaseSpeed * (isBoss ? 1.06 : 1.0),
         state: 'PATROL',
         whistleTimer: 0,
         stunTimer: 0,
@@ -531,12 +676,16 @@ export class HoneycombGameEngine {
 
     this.audio.playStartGong();
     this.audio.startMusic();
-    if (cfg.id === 'easy') {
+    if (cfg.id === 'daily') {
+      this._showBanner(`DAILY MAZE #${opts.dailyNum || 1} — 3X COINS & GLOBAL SEED!`, 4.0, 'win');
+    } else if (cfg.id === 'endless') {
+      this._showBanner(`ENDLESS FLOOR ${floor}${floor >= 2 ? ' · GIANT BOSS GUARD!' : ''} — ESCAPE!`, 3.6, 'alert');
+    } else if (cfg.id === 'easy') {
       this._showBanner('EASY MODE: Follow the Golden Pillar — Press [C] for TV Cam!', 4.0, 'cam');
     } else if (cfg.id === 'crazy') {
-      this._showBanner('CRAZY MODE: First 2 doors safe! Press [C] for Ninja Smoke Bomb!', 4.2, 'escape');
+      this._showBanner('CRAZY MODE: First 2 doors safe! Giant Boss Guard patrolling!', 4.2, 'escape');
     } else {
-      this._showBanner('MEDIUM MODE: Press [C] to drop a Ninja Smoke Bomb when chased!', 4.2, 'escape');
+      this._showBanner('MEDIUM MODE: Grab Power-Ups & Press [C] for Ninja Smoke Bomb!', 4.2, 'escape');
     }
     this.running = true;
   }
@@ -898,6 +1047,7 @@ export class HoneycombGameEngine {
     this._updateSmokeClouds(dt);
     this._updateVictoryBalloons(dt);
     this._updateMazeCoins(dt);
+    this._updatePowerUps(dt);
 
     if (this.phase === 'menu') {
       // Live animated 3D Contestant & Guards sprinting + drifting Sakura petals + cinematic sweeping orbit!
@@ -1016,7 +1166,8 @@ export class HoneycombGameEngine {
 
   _triggerSmokeBomb() {
     const p = this.player;
-    this.peekCooldown = 9.0;
+    const cdMult = Math.max(0.4, 1 - (this.upgrades.cooldown || 0) * 0.12);
+    this.peekCooldown = 9.0 * cdMult;
     this.audio.playSmokeBomb();
     this.screenShake = 0.22;
 
@@ -1764,7 +1915,11 @@ export class HoneycombGameEngine {
       wx /= len;
       wz /= len;
 
-      const runSpeed = 6.2;
+      const speedMult = (1 + (this.upgrades.speed || 0) * 0.05) * (this.chiliTimer > 0 ? 1.42 : 1.0);
+      const runSpeed = 6.2 * speedMult;
+      if (this.chiliTimer > 0 && Math.random() < 0.35) {
+        this._spawnParticles(p.x, 0.3, p.z, 0xff4500, 2, 2.2);
+      }
       const blend = 1 - Math.exp(-15 * dt);
       p.vx += (wx * runSpeed * mag - p.vx) * blend;
       p.vz += (wz * runSpeed * mag - p.vz) * blend;
@@ -1985,6 +2140,42 @@ export class HoneycombGameEngine {
       const guardCell = findNearestCell(this.maze, g.x, g.z);
       const isCrazySafePhase =
         this.modeCfg.safeFirstDoors > 0 && this.openedDoorIds.size < this.modeCfg.safeFirstDoors;
+
+      // Check Decoy Dummy attraction & Mud Slip Traps!
+      if (this.decoyObj && this.decoyObj.life > 0) {
+        const dd = Math.hypot(g.x - this.decoyObj.x, g.z - this.decoyObj.z);
+        if (dd < 8.5) {
+          const decoyCell = findNearestCell(this.maze, this.decoyObj.x, this.decoyObj.z);
+          g.state = 'CHASE';
+          g.path = findHexPath(guardCell, decoyCell);
+          if (dd < 1.15) {
+            g.state = 'STUNNED';
+            g.stunTimer = 2.4;
+            this.audio.playBoingSkip();
+            this._spawnParticles(this.decoyObj.x, 1.0, this.decoyObj.z, 0x00e5ff, 12, 4.0);
+            this._showBanner('GUARD TACKLED YOUR DECOY!! +8 COINS!', 1.8, 'win');
+            this.coinsEarned += 8;
+            this.decoyObj.life = 0;
+            this.worldGroup.remove(this.decoyObj.model.root);
+            this.decoyObj = null;
+          }
+        }
+      }
+      for (let si = this.slipTraps.length - 1; si >= 0; si--) {
+        const trap = this.slipTraps[si];
+        if (Math.hypot(g.x - trap.x, g.z - trap.z) < 1.15) {
+          g.state = 'STUNNED';
+          g.stunTimer = 3.5;
+          g.path = [];
+          this.coinsEarned += 10;
+          this.audio.playBoingSkip();
+          this._spawnParticles(trap.x, 0.6, trap.z, 0xa3e635, 14, 4.2);
+          this._showBanner('GUARD SLIPPED ON MUD TRAP!! +10 COINS!', 2.0, 'win');
+          this.worldGroup.remove(trap.mesh);
+          this.slipTraps.splice(si, 1);
+          break;
+        }
+      }
 
       // TRUE FAIR LINE-OF-SIGHT: Guards NEVER know your location through solid walls!
       const seesPlayer =
@@ -2366,17 +2557,99 @@ export class HoneycombGameEngine {
       if (cn.collected) continue;
       cn.mesh.rotation.y += dt * 3.2;
       cn.mesh.position.y = 0.92 + Math.sin(this.time * 4 + cn.phase) * 0.14;
-      if (this.phase === 'playing' && p && Math.hypot(p.x - cn.x, p.z - cn.z) < 0.95) {
-        cn.collected = true;
-        cn.mesh.visible = false;
-        this.coinCombo = Math.min(3, this.coinCombo + 1);
-        this.coinComboTimer = 3.6;
-        const gained = this.coinCombo;
-        this.coinsEarned += gained;
-        this.audio.playCoinPickup(this.coinCombo);
-        this._spawnParticles(cn.x, 1.0, cn.z, 0xffd238, 7, 3.2);
-        if (this.coinCombo >= 2) {
-          this._showBanner(`COIN COMBO ${this.coinCombo}X!! +${gained} COINS`, 1.1, 'win');
+      if (this.phase === 'playing' && p) {
+        const dist = Math.hypot(p.x - cn.x, p.z - cn.z);
+        const magRange = 1.0 + (this.upgrades.magnet || 0) * 1.15;
+        if (dist < magRange && dist > 0.95) {
+          const pull = Math.min(1, dt * 8.5);
+          cn.x += (p.x - cn.x) * pull;
+          cn.z += (p.z - cn.z) * pull;
+          cn.mesh.position.x = cn.x;
+          cn.mesh.position.z = cn.z;
+        }
+        if (dist < 0.95) {
+          cn.collected = true;
+          cn.mesh.visible = false;
+          this.coinCombo = Math.min(3, this.coinCombo + 1);
+          this.coinComboTimer = 3.6;
+          const mult = this.modeId === 'daily' ? 3 : this.modeId === 'endless' ? Math.min(3, 1 + Math.floor((this.endlessFloor - 1) / 2)) : 1;
+          const gained = this.coinCombo * mult;
+          this.coinsEarned += gained;
+          this.audio.playCoinPickup(this.coinCombo);
+          this._spawnParticles(cn.x, 1.0, cn.z, 0xffd238, 7, 3.2);
+          if (this.coinCombo >= 2) {
+            this._showBanner(`COIN COMBO ${this.coinCombo}X!! +${gained} COINS`, 1.1, 'win');
+          }
+        }
+      }
+    }
+  }
+
+  _spawnPowerUps() {
+    this.powerups = [];
+    const types = [
+      { kind: 'chili', color: 0xff2e3b, label: 'TURBO CHILI!! 5s BLAZING SPEED!' },
+      { kind: 'decoy', color: 0x00e5ff, label: 'DECOY DUMMY DROPPED!! GUARDS FOOLED!' },
+      { kind: 'slip', color: 0xa3e635, label: 'MUD SLIP TRAP SET BEHIND YOU!' },
+    ];
+    const pool = this.maze.cellList
+      .filter((c) => c !== this.maze.startCell && c !== this.maze.exitCell)
+      .sort(() => Math.random() - 0.5);
+    for (let i = 0; i < Math.min(3, pool.length); i++) {
+      const c = pool[i];
+      const spec = types[i % types.length];
+      const mat = new THREE.MeshStandardMaterial({
+        color: spec.color,
+        emissive: spec.color,
+        emissiveIntensity: 0.65,
+        roughness: 0.2,
+        metalness: 0.35,
+      });
+      const mesh = new THREE.Mesh(this._powerupGeo, mat);
+      mesh.position.set(c.x, 1.15, c.z);
+      this.worldGroup.add(mesh);
+      this.powerups.push({ mesh, x: c.x, z: c.z, kind: spec.kind, label: spec.label, color: spec.color, collected: false });
+    }
+  }
+
+  _updatePowerUps(dt) {
+    if (this.chiliTimer > 0) this.chiliTimer = Math.max(0, this.chiliTimer - dt);
+    if (this.decoyObj) {
+      this.decoyObj.life -= dt;
+      this.decoyObj.model.root.rotation.y += dt * 3;
+      if (this.decoyObj.life <= 0) {
+        this.worldGroup.remove(this.decoyObj.model.root);
+        this.decoyObj = null;
+      }
+    }
+    if (!this.powerups || this.powerups.length === 0 || this.phase !== 'playing') return;
+    const p = this.player;
+    for (const pu of this.powerups) {
+      if (pu.collected) continue;
+      pu.mesh.rotation.y += dt * 2.8;
+      pu.mesh.position.y = 1.15 + Math.sin(this.time * 4.5 + pu.x) * 0.18;
+      if (p && Math.hypot(p.x - pu.x, p.z - pu.z) < 1.15) {
+        pu.collected = true;
+        pu.mesh.visible = false;
+        this.audio.playCloseCall();
+        this._spawnParticles(pu.x, 1.2, pu.z, pu.color, 16, 4.5);
+        this._showBanner(pu.label, 2.4, 'win');
+        if (pu.kind === 'chili') {
+          this.chiliTimer = 5.0;
+        } else if (pu.kind === 'decoy') {
+          if (this.decoyObj) this.worldGroup.remove(this.decoyObj.model.root);
+          const dm = createContestantModel({ ...(this.appearance || {}), shirt: '#00e5ff' });
+          dm.root.position.set(p.x, 0, p.z);
+          this.worldGroup.add(dm.root);
+          this.decoyObj = { model: dm, x: p.x, z: p.z, life: 6.5 };
+        } else if (pu.kind === 'slip') {
+          const tMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.95, 1.0, 0.08, 16),
+            new THREE.MeshStandardMaterial({ color: 0x6b3d1a, emissive: 0xa3e635, emissiveIntensity: 0.35, roughness: 0.12 })
+          );
+          tMesh.position.set(p.x, 0.04, p.z);
+          this.worldGroup.add(tMesh);
+          this.slipTraps.push({ mesh: tMesh, x: p.x, z: p.z });
         }
       }
     }
