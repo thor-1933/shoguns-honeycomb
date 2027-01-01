@@ -2736,3 +2736,229 @@ body.is-touch .tv-topbar .cam-btn {
     display: none;
   }
 }
+
+/* SHOGUN'S HONEYCOMB 2.0: 4-TILE HUB, DAILY + ENDLESS CARDS, SHOP & LEADERBOARD */
+.home-nav-grid.four-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.special-modes-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.special-mode-btn {
+  border-radius: 14px;
+  padding: 9px 12px;
+  border: 3px solid #4a1508;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #fffdf5;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.special-mode-btn:hover {
+  transform: translateY(-2px) scale(1.015);
+  filter: brightness(1.07);
+}
+
+.special-mode-btn.daily-btn {
+  background: linear-gradient(135deg, #f59e0b 0%, #c81d25 100%);
+  box-shadow: 0 4px 0 #5c0c12;
+}
+
+.special-mode-btn.endless-btn {
+  background: linear-gradient(135deg, #16a34a 0%, #0f5132 100%);
+  box-shadow: 0 4px 0 #072c1a;
+}
+
+.special-mode-btn .sm-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff8c4;
+}
+
+.special-mode-btn strong {
+  font-family: 'Bangers', 'Fredoka', sans-serif;
+  font-size: 1.22rem;
+  letter-spacing: 0.05em;
+  color: #fffdf5;
+}
+
+.special-mode-btn small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #ffe8b8;
+}
+
+.shop-balance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+#shop-coins-val {
+  font-family: 'Bangers', 'Fredoka', sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.05em;
+  color: #7a4304;
+  background: #ffdf5e;
+  border: 2.5px solid #7a4304;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
+.shoptab {
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--wood);
+  background: #f2e0ba;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.shoptab.active {
+  background: var(--crimson);
+  color: #fff8c4;
+  border-color: #4a0a0f;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.shop-item {
+  background: #fff9ec;
+  border: 2.5px solid #c9a66b;
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+}
+
+.shop-item strong {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.shop-item small {
+  font-size: 0.72rem;
+  color: #6b4a26;
+}
+
+.shop-buy-btn {
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 2px solid #4a1c04;
+  background: linear-gradient(180deg, #ffdf5e, #e59c0b);
+  color: #3b1404;
+  font-family: 'Bangers', 'Fredoka', sans-serif;
+  font-size: 0.92rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.shop-buy-btn.equipped {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #062b14;
+}
+
+.shop-buy-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.leaderboard-box {
+  background: #fff8e8;
+  border: 2.5px solid #c9a66b;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin: 8px 0 12px;
+}
+
+.lb-head {
+  font-family: 'Bangers', 'Fredoka', sans-serif;
+  font-size: 0.98rem;
+  letter-spacing: 0.06em;
+  color: var(--crimson);
+  margin-bottom: 5px;
+}
+
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lb-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #f6ead0;
+  color: var(--ink);
+}
+
+.lb-row.is-you {
+  background: #ffdf5e;
+  border: 1.5px solid #8a4b04;
+}
+
+.revive-arcade-btn {
+  background: linear-gradient(180deg, #4ade80, #15803d);
+  color: #fffdf5;
+  border-color: #052e16;
+  box-shadow: 0 4px 0 #052e16;
+}
+
+.double-arcade-btn {
+  background: linear-gradient(180deg, #a855f7, #6b21a8);
+  color: #fff8c4;
+  border-color: #3b0764;
+  box-shadow: 0 4px 0 #3b0764;
+}
+
+@media (max-height: 520px) {
+  .special-modes-row {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .special-mode-btn {
+    padding: 5px 8px;
+  }
+  .special-mode-btn strong {
+    font-size: 0.96rem;
+  }
+  .special-mode-btn .sm-tag {
+    display: none;
+  }
+  .shop-grid {
+    gap: 6px;
+  }
+  .shop-item {
+    padding: 6px 8px;
+  }
+}
