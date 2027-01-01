@@ -180,9 +180,15 @@
         <button id="games-back-btn" class="back-corner-btn" type="button">BACK</button>
 
         <div class="onair-strip">
-          <span class="jp-sub">CHOOSE YOUR ARENA CHALLENGE</span>
+          <span class="jp-sub">5 LIVE ARENA GAMES · SOLO OR 5-STAGE SPEEDRUN</span>
         </div>
         <h2 class="games-title">SELECT A GAME</h2>
+
+        <button id="showdown-play-btn" class="showdown-banner-btn" type="button">
+          <span class="showdown-badge">NEW · STUMBLE MODE</span>
+          <span class="showdown-main">PLAY 5-STAGE RANDOM SHOWDOWN SPEEDRUN &#9654;</span>
+          <span class="showdown-sub" id="showdown-best-badge">ALL 5 MAPS BACK-TO-BACK · 3 HEARTS · +50 CROWN BONUS</span>
+        </button>
 
         <div class="games-grid">
           <!-- GAME 1: SHOGUN'S HONEYCOMB (PLAYABLE!) -->
@@ -206,7 +212,6 @@
                 <circle cx="55" cy="55" r="49" fill="url(#g1Bg)" stroke="url(#g1Hex)" stroke-width="5"/>
                 <polygon points="55,18 85,35 85,71 55,88 25,71 25,35" fill="url(#g1Hex)" stroke="#4a1c04" stroke-width="3.2" stroke-linejoin="round"/>
                 <polygon points="55,28 76,40 76,66 55,78 34,66 34,40" fill="#fff4c2" stroke="#995206" stroke-width="2.5"/>
-                <!-- Shoji Gate Doors inside Honeycomb -->
                 <rect x="43" y="42" width="24" height="30" rx="2" fill="#fffdf5" stroke="#6b3412" stroke-width="2.5"/>
                 <line x1="55" y1="42" x2="55" y2="72" stroke="#6b3412" stroke-width="2.2"/>
                 <line x1="43" y1="53" x2="67" y2="53" stroke="#6b3412" stroke-width="1.8"/>
@@ -214,39 +219,64 @@
               </svg>
             </div>
             <strong>Shogun's Honeycomb</strong>
-            <span class="map-unlock-sub live-sub">3 Rounds Ready</span>
+            <span class="map-unlock-sub live-sub">Maze Chase · 3 Modes</span>
           </button>
 
-          <!-- GAME 2: SKIPPING STONES (PLAYABLE!) -->
-          <button class="game-tile playable" data-game="stones" type="button">
+          <!-- GAME 2: SHOGUN'S GAZE (PLAYABLE!) -->
+          <button class="game-tile playable" data-game="gaze" type="button">
             <span class="game-status live">PLAY NOW</span>
             <div class="map-art-wrap">
               <div class="map-glow gold-glow"></div>
               <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
                 <defs>
-                  <linearGradient id="g2Sky" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#4eb8ff"/>
-                    <stop offset="52%" stop-color="#8ad9ff"/>
-                    <stop offset="53%" stop-color="#6b3d1a"/>
-                    <stop offset="100%" stop-color="#3b1e0a"/>
-                  </linearGradient>
+                  <radialGradient id="g2Gaze" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#ff4d5a"/>
+                    <stop offset="60%" stop-color="#9b111e"/>
+                    <stop offset="100%" stop-color="#3a060b"/>
+                  </radialGradient>
                 </defs>
-                <circle cx="55" cy="55" r="49" fill="url(#g2Sky)" stroke="#d9a441" stroke-width="5"/>
-                <!-- Rippling Mud Lake & 3D Stepping Stones -->
-                <ellipse cx="32" cy="70" rx="16" ry="7.5" fill="#d9d2c5" stroke="#473f36" stroke-width="2.8"/>
-                <ellipse cx="32" cy="68" rx="12" ry="4.5" fill="#f0ebe1"/>
-                <ellipse cx="60" cy="58" rx="17" ry="8" fill="#cfc7b8" stroke="#473f36" stroke-width="2.8"/>
-                <ellipse cx="60" cy="56" rx="13" ry="5" fill="#ebe5d8"/>
-                <ellipse cx="78" cy="76" rx="14" ry="6.5" fill="#bdb5a6" stroke="#473f36" stroke-width="2.8"/>
-                <!-- Comic Splash Plume -->
-                <path d="M46,56 Q40,34 52,44 Q56,26 64,44 Q72,36 66,54" fill="#8c5427" stroke="#3b1e0a" stroke-width="2.2" stroke-linejoin="round"/>
+                <circle cx="55" cy="55" r="49" fill="url(#g2Gaze)" stroke="#ffbe26" stroke-width="5"/>
+                <!-- Giant Samurai Kabuto Helmet & Glowing Red Laser Eyes -->
+                <path d="M24,52 Q55,16 86,52 L80,62 L30,62 Z" fill="#1e5e43" stroke="#112b1f" stroke-width="3"/>
+                <path d="M55,34 L34,16 L40,36 Z M55,34 L76,16 L70,36 Z" fill="#ffcf33" stroke="#5c2b04" stroke-width="2.2"/>
+                <rect x="33" y="54" width="44" height="28" rx="6" fill="#f7cfa0" stroke="#4a1c04" stroke-width="2.8"/>
+                <rect x="40" y="62" width="11" height="7" rx="2" fill="#ff1e33" stroke="#fff" stroke-width="1.2"/>
+                <rect x="59" y="62" width="11" height="7" rx="2" fill="#ff1e33" stroke="#fff" stroke-width="1.2"/>
+                <line x1="45" y1="69" x2="26" y2="96" stroke="#ff3b4e" stroke-width="4" opacity="0.8"/>
+                <line x1="65" y1="69" x2="84" y2="96" stroke="#ff3b4e" stroke-width="4" opacity="0.8"/>
               </svg>
             </div>
-            <strong>Skipping Stones</strong>
-            <span class="map-unlock-sub live-sub">3 Rounds Ready</span>
+            <strong>Shogun's Gaze</strong>
+            <span class="map-unlock-sub live-sub">Red Light · Freeze!</span>
           </button>
 
-          <!-- GAME 3: BRIDGE BLITZ (PLAYABLE!) -->
+          <!-- GAME 3: CRUMBLE ROOF (PLAYABLE!) -->
+          <button class="game-tile playable" data-game="crumble" type="button">
+            <span class="game-status live">PLAY NOW</span>
+            <div class="map-art-wrap">
+              <div class="map-glow gold-glow"></div>
+              <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <defs>
+                  <linearGradient id="g3Crumble" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#4eb8ff"/>
+                    <stop offset="68%" stop-color="#2a6fb8"/>
+                    <stop offset="100%" stop-color="#4a2810"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="55" cy="55" r="49" fill="url(#g3Crumble)" stroke="#ffbe26" stroke-width="5"/>
+                <!-- 3 Stacked Glowing Hex Tile Tiers -->
+                <polygon points="36,30 50,24 64,30 50,36" fill="#ffc636" stroke="#4a2204" stroke-width="2.2"/>
+                <polygon points="56,36 70,30 84,36 70,42" fill="#ffd966" stroke="#4a2204" stroke-width="2.2"/>
+                <polygon points="28,54 44,47 60,54 44,61" fill="#26c485" stroke="#0a3b26" stroke-width="2.2"/>
+                <polygon points="56,58 72,51 88,58 72,65" fill="#34d399" stroke="#0a3b26" stroke-width="2.2"/>
+                <polygon points="38,78 55,70 72,78 55,86" fill="#e84855" stroke="#4a0a10" stroke-width="2.4"/>
+              </svg>
+            </div>
+            <strong>Crumble Roof</strong>
+            <span class="map-unlock-sub live-sub">Falling Hex Survival</span>
+          </button>
+
+          <!-- GAME 4: BRIDGE BLITZ (PLAYABLE!) -->
           <button class="game-tile playable" data-game="bridge" type="button">
             <span class="game-status live">PLAY NOW</span>
             <div class="map-art-wrap">
@@ -260,11 +290,9 @@
                   </radialGradient>
                 </defs>
                 <circle cx="55" cy="55" r="49" fill="url(#g3Bg)" stroke="#d9a441" stroke-width="5"/>
-                <!-- Wooden Rope Suspension Bridge -->
                 <path d="M10,68 Q55,86 100,68" fill="none" stroke="#8c4c1b" stroke-width="11" stroke-linecap="round"/>
                 <path d="M10,68 Q55,86 100,68" fill="none" stroke="#d99a4e" stroke-width="4" stroke-dasharray="6 5"/>
                 <path d="M10,50 Q55,66 100,50" fill="none" stroke="#f5d08a" stroke-width="2.6"/>
-                <!-- Flying Golden Foam Cannonball with Speed Lines -->
                 <line x1="22" y1="38" x2="48" y2="38" stroke="#fff7c2" stroke-width="3" stroke-linecap="round"/>
                 <line x1="28" y1="30" x2="46" y2="31" stroke="#fff7c2" stroke-width="2.2" stroke-linecap="round"/>
                 <circle cx="68" cy="36" r="15" fill="#ffbe26" stroke="#5c2804" stroke-width="3"/>
@@ -272,83 +300,33 @@
               </svg>
             </div>
             <strong>Bridge Blitz</strong>
-            <span class="map-unlock-sub live-sub">3 Rounds Ready</span>
+            <span class="map-unlock-sub live-sub">Cannonball Sprint</span>
           </button>
 
-          <!-- GAME 4: BOULDER DASH (IN DEVELOPMENT) -->
-          <button class="game-tile locked" data-game="boulder" type="button">
-            <span class="game-status locked-pill">IN DEVELOPMENT</span>
+          <!-- GAME 5: LASER DOJO (PLAYABLE!) -->
+          <button class="game-tile playable" data-game="laser" type="button">
+            <span class="game-status live">PLAY NOW</span>
             <div class="map-art-wrap">
+              <div class="map-glow gold-glow"></div>
               <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
                 <defs>
-                  <radialGradient id="g4Bg" cx="50%" cy="30%" r="70%">
-                    <stop offset="0%" stop-color="#f59e0b"/>
-                    <stop offset="65%" stop-color="#9a4416"/>
-                    <stop offset="100%" stop-color="#451a07"/>
+                  <radialGradient id="g5Laser" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#4c2c7a"/>
+                    <stop offset="65%" stop-color="#22143d"/>
+                    <stop offset="100%" stop-color="#0f081e"/>
                   </radialGradient>
                 </defs>
-                <circle cx="55" cy="55" r="49" fill="url(#g4Bg)" stroke="#d9a441" stroke-width="5"/>
-                <!-- Steep Avalanche Ramp -->
-                <polygon points="12,92 94,34 98,92" fill="#c78d4e" stroke="#4a260c" stroke-width="3"/>
-                <line x1="26" y1="84" x2="88" y2="42" stroke="#8a5226" stroke-width="2.5" stroke-dasharray="7 5"/>
-                <!-- Giant Cracked Rolling Boulder -->
-                <circle cx="58" cy="45" r="19" fill="#8c857b" stroke="#2e2a25" stroke-width="3.2"/>
-                <ellipse cx="51" cy="37" rx="6" ry="3.5" transform="rotate(-25 51 37)" fill="#c9c2b8" opacity="0.7"/>
-                <path d="M52,38 L62,44 L56,55 M62,44 L71,48" fill="none" stroke="#3b3630" stroke-width="2.8" stroke-linecap="round"/>
+                <circle cx="55" cy="55" r="49" fill="url(#g5Laser)" stroke="#00e5ff" stroke-width="5"/>
+                <!-- Dojo Deck + Neon Red & Cyan Laser Beams -->
+                <polygon points="18,82 92,82 82,64 28,64" fill="#d9a05b" stroke="#4a2204" stroke-width="2.6"/>
+                <rect x="20" y="28" width="22" height="38" rx="3" fill="#00e5ff" stroke="#ffffff" stroke-width="2" opacity="0.9"/>
+                <rect x="68" y="28" width="22" height="38" rx="3" fill="#00e5ff" stroke="#ffffff" stroke-width="2" opacity="0.9"/>
+                <line x1="16" y1="68" x2="94" y2="68" stroke="#ff2a55" stroke-width="7" stroke-linecap="round"/>
+                <line x1="16" y1="68" x2="94" y2="68" stroke="#ffd1dc" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
-              <div class="sealed-overlay" aria-hidden="true">
-                <div class="chain-bar chain-a"></div>
-                <div class="chain-bar chain-b"></div>
-                <div class="padlock-crest">
-                  <svg viewBox="0 0 36 36">
-                    <path d="M11,16 V11 A7,7 0 0,1 25,11 V16" fill="none" stroke="#ffe580" stroke-width="3.6" stroke-linecap="round"/>
-                    <rect x="7" y="15" width="22" height="17" rx="4" fill="#cc2229" stroke="#ffe580" stroke-width="2.5"/>
-                    <circle cx="18" cy="22.5" r="2.6" fill="#ffe580"/>
-                    <rect x="16.8" y="23.5" width="2.4" height="4.5" rx="1" fill="#ffe580"/>
-                  </svg>
-                </div>
-              </div>
             </div>
-            <strong>Boulder Dash</strong>
-            <span class="map-unlock-sub">In Development</span>
-          </button>
-
-          <!-- GAME 5: DOOR DASH (IN DEVELOPMENT) -->
-          <button class="game-tile locked" data-game="doordash" type="button">
-            <span class="game-status locked-pill">IN DEVELOPMENT</span>
-            <div class="map-art-wrap">
-              <svg class="game-tile-svg" viewBox="0 0 110 110" aria-hidden="true">
-                <defs>
-                  <radialGradient id="g5Bg" cx="50%" cy="35%" r="65%">
-                    <stop offset="0%" stop-color="#e63946"/>
-                    <stop offset="65%" stop-color="#8f1822"/>
-                    <stop offset="100%" stop-color="#3d080d"/>
-                  </radialGradient>
-                </defs>
-                <circle cx="55" cy="55" r="49" fill="url(#g5Bg)" stroke="#d9a441" stroke-width="5"/>
-                <!-- Smashing Paper Wall -->
-                <rect x="28" y="22" width="54" height="66" rx="4" fill="#fff5db" stroke="#4a1608" stroke-width="3.2"/>
-                <line x1="55" y1="22" x2="55" y2="88" stroke="#8a441a" stroke-width="2.6"/>
-                <line x1="28" y1="45" x2="82" y2="45" stroke="#8a441a" stroke-width="2.6"/>
-                <line x1="28" y1="67" x2="82" y2="67" stroke="#8a441a" stroke-width="2.6"/>
-                <!-- Comic Crash Starburst -->
-                <polygon points="55,34 63,46 76,42 68,54 76,66 62,62 54,75 49,62 35,65 43,53 35,41 49,45" fill="#ffbe26" stroke="#7a1508" stroke-width="2.6" stroke-linejoin="round"/>
-              </svg>
-              <div class="sealed-overlay" aria-hidden="true">
-                <div class="chain-bar chain-a"></div>
-                <div class="chain-bar chain-b"></div>
-                <div class="padlock-crest">
-                  <svg viewBox="0 0 36 36">
-                    <path d="M11,16 V11 A7,7 0 0,1 25,11 V16" fill="none" stroke="#ffe580" stroke-width="3.6" stroke-linecap="round"/>
-                    <rect x="7" y="15" width="22" height="17" rx="4" fill="#cc2229" stroke="#ffe580" stroke-width="2.5"/>
-                    <circle cx="18" cy="22.5" r="2.6" fill="#ffe580"/>
-                    <rect x="16.8" y="23.5" width="2.4" height="4.5" rx="1" fill="#ffe580"/>
-                  </svg>
-                </div>
-              </div>
-            </div>
-            <strong>Door Dash</strong>
-            <span class="map-unlock-sub">In Development</span>
+            <strong>Laser Dojo</strong>
+            <span class="map-unlock-sub live-sub">Neon Laser Survival</span>
           </button>
         </div>
 
