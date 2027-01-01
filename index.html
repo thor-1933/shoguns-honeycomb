@@ -352,10 +352,15 @@
         <h2 class="settings-title">CHARACTER CUSTOMIZER</h2>
 
         <div class="customizer-layout">
-          <!-- Live Rotating 3D Contestant Preview! -->
+          <!-- Live Rotating 3D Contestant Preview (Drag to Spin!) -->
           <div class="avatar-preview-wrap">
             <canvas id="avatar-preview-canvas" width="220" height="270"></canvas>
-            <button id="random-avatar-btn" class="arcade-btn gold tiny-btn" type="button">RANDOMIZE</button>
+            <div class="avatar-drag-hint">DRAG TO ROTATE 3D</div>
+            <div class="avatar-preview-actions">
+              <button id="random-avatar-btn" class="arcade-btn gold tiny-btn" type="button">RANDOMIZE</button>
+              <button id="open-shop-from-cust-btn" class="arcade-btn primary tiny-btn" type="button">OUTFIT SHOP</button>
+            </div>
+            <div class="preset-strip" id="costume-presets-row"></div>
           </div>
 
           <!-- Real Game Customization Controls -->
@@ -440,6 +445,18 @@
                 <button class="style-chip" data-val="none" type="button">None</button>
               </div>
             </div>
+
+            <div class="cust-group">
+              <label>CONTESTANT BIB #</label>
+              <div class="chip-row" data-part="bib">
+                <button class="style-chip" data-val="01" type="button">#01</button>
+                <button class="style-chip" data-val="07" type="button">#07</button>
+                <button class="style-chip" data-val="23" type="button">#23</button>
+                <button class="style-chip" data-val="42" type="button">#42</button>
+                <button class="style-chip" data-val="77" type="button">#77</button>
+                <button class="style-chip" data-val="99" type="button">#99</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -458,12 +475,16 @@
           <span id="shop-coins-val">0 COINS</span>
           <div class="settings-tabs shop-tabs">
             <button class="shoptab active" data-shoptab="upgrades" type="button">UPGRADES</button>
-            <button class="shoptab" data-shoptab="themes" type="button">ARENA THEMES</button>
+            <button class="shoptab" data-shoptab="bundles" type="button">OUTFITS</button>
+            <button class="shoptab" data-shoptab="themes" type="button">THEMES</button>
           </div>
         </div>
 
         <div class="shop-panel" id="shop-panel-upgrades">
           <div class="shop-grid" id="shop-upgrades-list"></div>
+        </div>
+        <div class="shop-panel hidden" id="shop-panel-bundles">
+          <div class="shop-grid" id="shop-bundles-list"></div>
         </div>
         <div class="shop-panel hidden" id="shop-panel-themes">
           <div class="shop-grid" id="shop-themes-list"></div>
@@ -598,17 +619,29 @@
           </div>
         </div>
 
-        <div class="special-modes-row">
-          <button id="daily-play-btn" class="special-mode-btn daily-btn" type="button">
-            <span class="sm-tag">3X COINS · GLOBAL SEED</span>
-            <strong id="daily-btn-title">DAILY MAZE #1</strong>
-            <small id="daily-btn-sub">STREAK: 0 DAYS</small>
-          </button>
-          <button id="endless-play-btn" class="special-mode-btn endless-btn" type="button">
-            <span class="sm-tag">BOSS GUARDS · WORLD TOUR</span>
-            <strong>ENDLESS GAUNTLET</strong>
-            <small id="endless-btn-sub">BEST: FLOOR 0</small>
-          </button>
+        <!-- 100-LEVEL CAMPAIGN PROGRESSION PANEL + DAILY MAZE -->
+        <div class="campaign-hub-box">
+          <div class="campaign-top-row">
+            <span class="campaign-chapter-pill" id="campaign-chapter-tag">CHAPTER 1 · SUNLIT COURTYARD</span>
+            <span class="campaign-unlocked-text" id="campaign-unlocked-text">LEVEL 1 / 100</span>
+          </div>
+          <div class="campaign-prog-track">
+            <div id="campaign-prog-fill" class="campaign-prog-fill" style="width: 1%"></div>
+          </div>
+          <div class="campaign-controls-row">
+            <div class="lv-stepper">
+              <button id="lv-prev-btn" class="lv-step-btn" type="button" aria-label="Previous level">&#9664;</button>
+              <span id="lv-curr-pill" class="lv-curr-pill">LV 1</span>
+              <button id="lv-next-btn" class="lv-step-btn" type="button" aria-label="Next level">&#9654;</button>
+            </div>
+            <button id="campaign-play-btn" class="arcade-btn primary campaign-go-btn" type="button">
+              CONTINUE LEVEL 1 &#9654;
+            </button>
+            <button id="daily-play-btn" class="special-mode-btn daily-btn compact-daily" type="button">
+              <strong id="daily-btn-title">DAILY #1</strong>
+              <small id="daily-btn-sub">3X COINS</small>
+            </button>
+          </div>
         </div>
 
         <div class="mode-grid">
