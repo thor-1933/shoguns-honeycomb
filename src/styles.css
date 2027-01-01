@@ -2666,3 +2666,73 @@ body.is-touch .tv-topbar .cam-btn {
     padding: 22px 16px 18px;
   }
 }
+
+/* 5-STAGE RANDOM SHOWDOWN SPEEDRUN BANNER BUTTON */
+.showdown-banner-btn {
+  width: 100%;
+  margin: 0 auto 12px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  border: 3px solid #5c1608;
+  background: linear-gradient(135deg, #ff3b3b 0%, #c81d25 55%, #8a0f18 100%);
+  color: #fffdf5;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 5px 0 #4a0a0f, 0 10px 22px rgba(200, 29, 37, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.showdown-banner-btn:hover {
+  transform: translateY(-2px) scale(1.01);
+  filter: brightness(1.08);
+  box-shadow: 0 7px 0 #4a0a0f, 0 14px 28px rgba(200, 29, 37, 0.45);
+}
+
+.showdown-banner-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #4a0a0f;
+}
+
+.showdown-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffd238;
+  color: #4a1504;
+}
+
+.showdown-main {
+  font-family: 'Bangers', 'Fredoka', sans-serif;
+  font-size: 1.32rem;
+  letter-spacing: 0.06em;
+  color: #fff8c4;
+  text-shadow: 0 2px 0 #4a0a0f;
+}
+
+.showdown-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffe3b8;
+  letter-spacing: 0.04em;
+}
+
+@media (max-height: 520px) {
+  .showdown-banner-btn {
+    padding: 5px 12px;
+    margin-bottom: 6px;
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+  }
+  .showdown-main {
+    font-size: 1.02rem;
+  }
+  .showdown-sub {
+    display: none;
+  }
+}
