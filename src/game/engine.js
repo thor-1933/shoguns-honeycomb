@@ -99,6 +99,24 @@ export const MODE_CONFIGS = {
     struggleRequired: 5,
     struggleTime: 1.8,
   },
+  campaign: {
+    id: 'campaign',
+    label: 'Level 1 / 100',
+    hexRadius: 2,
+    hexR: 4.6,
+    guardCount: 2,
+    patrolSpeed: 2.6,
+    chaseSpeed: 3.75,
+    whistlePause: 0.48,
+    clearCoins: 15,
+    showBeacon: true,
+    goldenExitDoor: true,
+    extraLoopChance: 0.17,
+    safeFirstDoors: 0,
+    escapes: 3,
+    struggleRequired: 4,
+    struggleTime: 2.0,
+  },
   endless: {
     id: 'endless',
     label: 'Endless Floor 1',
@@ -529,9 +547,32 @@ export class HoneycombGameEngine {
     this.dailySeed = opts.seed || null;
     if (opts.upgrades) this.setUpgrades(opts.upgrades);
 
-    // Build dynamic config for Endless Floor Gauntlet scaling!
+    // Build dynamic config for 1-to-100 Level Campaign OR Endless Floor Gauntlet!
     const cfg = { ...baseCfg };
-    if (cfg.id === 'endless') {
+    const lv = Math.max(1, Math.min(100, Number(opts.level) || floor));
+    this.campaignLevel = lv;
+    if (cfg.id === 'campaign') {
+      const isBossLv = lv % 5 === 0 || lv === 100;
+      const t = (lv - 1) / 99; // 0.0 -> 1.0 across 100 levels
+      cfg.label = isBossLv ? `BOSS LV ${lv}/100` : `LEVEL ${lv} / 100`;
+      cfg.hexRadius = lv <= 5 ? 2 : 3;
+      cfg.hexR = Math.max(4.05, 4.65 - t * 0.55);
+      cfg.guardCount = lv <= 6 ? 2 : lv <= 25 ? 3 : lv <= 65 ? 4 : 5;
+      cfg.patrolSpeed = Math.min(4.15, 2.55 + t * 1.55);
+      cfg.chaseSpeed = Math.min(5.25, 3.7 + t * 1.5);
+      cfg.whistlePause = Math.max(0.22, 0.48 - t * 0.24);
+      cfg.clearCoins = lv === 100 ? 500 : isBossLv ? 35 + Math.floor(lv * 0.6) : 12 + Math.floor(lv * 0.4);
+      cfg.showBeacon = lv <= 3;
+      cfg.goldenExitDoor = lv <= 45;
+      cfg.extraLoopChance = Math.max(0.08, 0.18 - t * 0.1);
+      cfg.safeFirstDoors = lv >= 20 ? 2 : lv >= 8 ? 1 : 0;
+      cfg.escapes = 3;
+      cfg.struggleRequired = lv <= 10 ? 4 : 5;
+      cfg.struggleTime = Math.max(1.55, 2.0 - t * 0.42);
+      const chapterTheme =
+        lv <= 10 ? 'courtyard' : lv <= 25 ? 'lantern' : lv <= 50 ? 'snow' : lv <= 75 ? 'palace' : ['courtyard', 'lantern', 'snow', 'palace'][lv % 4];
+      this.setTheme(opts.theme && opts.theme !== 'auto' ? opts.theme : chapterTheme);
+    } else if (cfg.id === 'endless') {
       const f = floor - 1;
       cfg.label = `Endless Floor ${floor}`;
       cfg.hexRadius = floor >= 2 ? 3 : 2;
@@ -589,7 +630,7 @@ export class HoneycombGameEngine {
     this.coinsEarned = 0;
     this.coinCombo = 0;
     this.coinComboTimer = 0;
-    this.cAbilityType = cfg.id === 'easy' ? 'cam' : 'smoke';
+    this.cAbilityType = cfg.id === 'easy' || (cfg.id === 'campaign' && lv <= 3) ? 'cam' : 'smoke';
     this.cAbilityUsed = false;
     this.dashUsed = false;
     this.anyChasing = false;
@@ -642,7 +683,11 @@ export class HoneycombGameEngine {
     for (let i = 0; i < cfg.guardCount; i++) {
       const cell = candidates[i % candidates.length];
       const model = createGuardModel();
-      const isBoss = i === 0 && (cfg.id === 'crazy' || (cfg.id === 'endless' && floor >= 2));
+      const isBoss =
+        i === 0 &&
+        (cfg.id === 'crazy' ||
+          (cfg.id === 'endless' && floor >= 2) ||
+          (cfg.id === 'campaign' && (lv % 5 === 0 || lv === 100)));
       if (isBoss) {
         model.root.scale.setScalar(1.52);
       }
@@ -676,7 +721,18 @@ export class HoneycombGameEngine {
 
     this.audio.playStartGong();
     this.audio.startMusic();
-    if (cfg.id === 'daily') {
+    if (cfg.id === 'campaign') {
+      const isBossLv = lv % 5 === 0 || lv === 100;
+      this._showBanner(
+        lv === 100
+          ? 'LEVEL 100 GRAND FINALE!! +500 CROWN COINS!'
+          : isBossLv
+            ? `BOSS LEVEL ${lv}/100 — GIANT SAMURAI GUARD PATROLLING!`
+            : `LEVEL ${lv} / 100 — ESCAPE THE HONEYCOMB!`,
+        3.6,
+        isBossLv ? 'alert' : 'escape'
+      );
+    } else if (cfg.id === 'daily') {
       this._showBanner(`DAILY MAZE #${opts.dailyNum || 1} — 3X COINS & GLOBAL SEED!`, 4.0, 'win');
     } else if (cfg.id === 'endless') {
       this._showBanner(`ENDLESS FLOOR ${floor}${floor >= 2 ? ' · GIANT BOSS GUARD!' : ''} — ESCAPE!`, 3.6, 'alert');
