@@ -49,6 +49,7 @@ const shopOverlay = document.getElementById('shop-overlay');
 const shopCoinsVal = document.getElementById('shop-coins-val');
 const shopTabs = document.querySelectorAll('.shoptab');
 const shopUpgradesList = document.getElementById('shop-upgrades-list');
+const shopBundlesList = document.getElementById('shop-bundles-list');
 const shopThemesList = document.getElementById('shop-themes-list');
 const shopCloseBtn = document.getElementById('shop-close-btn');
 
@@ -56,6 +57,8 @@ const shopCloseBtn = document.getElementById('shop-close-btn');
 const costumesOverlay = document.getElementById('costumes-overlay');
 const avatarPreviewCanvas = document.getElementById('avatar-preview-canvas');
 const randomAvatarBtn = document.getElementById('random-avatar-btn');
+const openShopFromCustBtn = document.getElementById('open-shop-from-cust-btn');
+const costumePresetsRow = document.getElementById('costume-presets-row');
 const costumesCloseBtn = document.getElementById('costumes-close-btn');
 
 // Settings
@@ -81,14 +84,19 @@ const recWins = document.getElementById('rec-wins');
 const recMud = document.getElementById('rec-mud');
 const weeklyLbList = document.getElementById('weekly-lb-list');
 
-// Honeycomb Mode Hub
+// Honeycomb Mode Hub & 100-Level Campaign
 const menuOverlay = document.getElementById('menu-overlay');
 const honeycombBackBtn = document.getElementById('honeycomb-back-btn');
+const campaignChapterTag = document.getElementById('campaign-chapter-tag');
+const campaignUnlockedText = document.getElementById('campaign-unlocked-text');
+const campaignProgFill = document.getElementById('campaign-prog-fill');
+const lvPrevBtn = document.getElementById('lv-prev-btn');
+const lvCurrPill = document.getElementById('lv-curr-pill');
+const lvNextBtn = document.getElementById('lv-next-btn');
+const campaignPlayBtn = document.getElementById('campaign-play-btn');
 const dailyPlayBtn = document.getElementById('daily-play-btn');
 const dailyBtnTitle = document.getElementById('daily-btn-title');
 const dailyBtnSub = document.getElementById('daily-btn-sub');
-const endlessPlayBtn = document.getElementById('endless-play-btn');
-const endlessBtnSub = document.getElementById('endless-btn-sub');
 const modeCards = document.querySelectorAll('.ema-card');
 const modeLockToast = document.getElementById('mode-lock-toast');
 const playBtn = document.getElementById('play-btn');
@@ -223,26 +231,144 @@ function addCoins(amount) {
   setCoins(totalCoins + amount);
 }
 
+// ==================== 100-LEVEL CAMPAIGN PROGRESS (SAVED AUTOMATICALLY!) ====================
+let campaignMaxLevel = Math.max(1, Math.min(100, Number(localStorage.getItem('shogun_campaign_max') || '1') || 1));
+let campaignSelectedLevel = Math.max(
+  1,
+  Math.min(campaignMaxLevel, Number(localStorage.getItem('shogun_campaign_curr') || String(campaignMaxLevel)) || 1)
+);
+
+function persistCampaign() {
+  try {
+    localStorage.setItem('shogun_campaign_max', String(campaignMaxLevel));
+    localStorage.setItem('shogun_campaign_curr', String(campaignSelectedLevel));
+  } catch {}
+}
+
+function getChapterName(lv) {
+  if (lv <= 10) return 'CHAPTER 1 · SUNLIT COURTYARD';
+  if (lv <= 25) return 'CHAPTER 2 · NIGHT LANTERN MAZE';
+  if (lv <= 50) return 'CHAPTER 3 · SNOWY BAMBOO';
+  if (lv <= 75) return 'CHAPTER 4 · ROYAL GOLD PALACE';
+  return 'CHAPTER 5 · SHOGUN MASTER (76-100)';
+}
+
+function syncCampaignUI() {
+  campaignSelectedLevel = Math.max(1, Math.min(campaignMaxLevel, campaignSelectedLevel));
+  if (campaignChapterTag) campaignChapterTag.textContent = getChapterName(campaignSelectedLevel);
+  if (campaignUnlockedText) campaignUnlockedText.textContent = `LEVEL ${campaignSelectedLevel} / 100`;
+  if (campaignProgFill) campaignProgFill.style.width = `${Math.max(2, campaignMaxLevel)}%`;
+  if (lvCurrPill) lvCurrPill.textContent = `LV ${campaignSelectedLevel}`;
+  if (lvPrevBtn) lvPrevBtn.disabled = campaignSelectedLevel <= 1;
+  if (lvNextBtn) lvNextBtn.disabled = campaignSelectedLevel >= campaignMaxLevel;
+  if (campaignPlayBtn) {
+    const isBoss = campaignSelectedLevel % 5 === 0 || campaignSelectedLevel === 100;
+    campaignPlayBtn.innerHTML = `${campaignSelectedLevel > 1 ? 'CONTINUE' : 'START'} ${isBoss ? 'BOSS ' : ''}LEVEL ${campaignSelectedLevel} &#9654;`;
+  }
+  const homeCtaText = homePlayBtn?.querySelector('.cta-text');
+  if (homeCtaText) homeCtaText.textContent = `PLAY LEVEL ${campaignSelectedLevel} / 100`;
+}
+
 function syncCoinsUI() {
   if (homeCoinsText) homeCoinsText.textContent = `${totalCoins} COINS`;
   if (shopCoinsVal) shopCoinsVal.textContent = `${totalCoins} COINS`;
   const rec = loadRecords();
   const di = getDailyInfo();
   if (homeCoinGoal) {
-    homeCoinGoal.textContent = rec.dailyStreak > 0 ? `· ${rec.dailyStreak}-DAY STREAK` : '· UPGRADES & THEMES';
+    homeCoinGoal.textContent = `· LV ${campaignMaxLevel}/100 UNLOCKED`;
   }
-  if (dailyBtnTitle) dailyBtnTitle.textContent = `DAILY MAZE #${di.dailyNum}`;
-  if (dailyBtnSub) dailyBtnSub.textContent = `STREAK: ${rec.dailyStreak || 0} DAYS`;
-  if (endlessBtnSub) endlessBtnSub.textContent = `BEST: FLOOR ${rec.endlessBest || 0}`;
+  if (dailyBtnTitle) dailyBtnTitle.textContent = `DAILY #${di.dailyNum}`;
+  if (dailyBtnSub) dailyBtnSub.textContent = rec.dailyStreak > 0 ? `${rec.dailyStreak}D STREAK · 3X` : '3X COINS';
+  syncCampaignUI();
 }
 
-// Permanent Upgrades (#1)
+// Permanent Upgrades (#1) + Custom SVG Icons
 const UPGRADE_DEFS = [
-  { id: 'speed', name: 'Sprint Sandals', desc: '+5% faster run speed per level', costs: [25, 45, 75, 110, 160] },
-  { id: 'grip', name: 'Slippery Grip', desc: 'Easier wiggle-free Guard escapes', costs: [25, 45, 75, 110, 160] },
-  { id: 'cooldown', name: 'Ninja Cooldown', desc: '-12% Smoke / TV Cam recharge', costs: [30, 55, 85, 120, 170] },
-  { id: 'magnet', name: 'Coin Magnet', desc: 'Auto-pulls nearby Golden Coins', costs: [35, 60, 95, 135, 190] },
+  {
+    id: 'speed',
+    name: 'Sprint Sandals',
+    desc: '+5% faster run speed / lv',
+    costs: [25, 45, 75, 110, 160],
+    icon: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#e63946" stroke="#4a1208" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  },
+  {
+    id: 'grip',
+    name: 'Slippery Grip',
+    desc: 'Easier Guard wiggle escapes',
+    costs: [25, 45, 75, 110, 160],
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 2C8 8 6 11 6 15a6 6 0 0 0 12 0c0-4-2-7-6-13z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.6"/></svg>',
+  },
+  {
+    id: 'cooldown',
+    name: 'Ninja Cooldown',
+    desc: '-12% Smoke / TV Cam wait',
+    costs: [30, 55, 85, 120, 170],
+    icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="#a855f7" stroke="#3b0764" stroke-width="1.6"/><path d="M12 9v4l3 2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  },
+  {
+    id: 'magnet',
+    name: 'Coin Magnet',
+    desc: 'Pulls nearby Golden Coins',
+    costs: [35, 60, 95, 135, 190],
+    icon: '<svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0 0 12 0V4h-3v8a3 3 0 0 1-6 0V4H6z" fill="#f59e0b" stroke="#4a1c04" stroke-width="1.6"/></svg>',
+  },
 ];
+
+// Premium Unlockable Outfit Bundles!
+const OUTFIT_BUNDLES = [
+  {
+    id: 'classic',
+    name: 'Classic #42',
+    desc: 'Iconic blue & gold contestant',
+    price: 0,
+    colors: ['#1f7aff', '#1a2640', '#eb2f38'],
+    appearance: { skin: '#ffd4b0', hairStyle: 'spiky', hairColor: '#1c1816', shirt: '#1f7aff', shorts: '#1a2640', shoes: '#eb2f38', headgear: 'band', bib: '42' },
+  },
+  {
+    id: 'ninja',
+    name: 'Shadow Ninja',
+    desc: 'Stealth black suit + crimson band',
+    price: 40,
+    colors: ['#1e202b', '#18181b', '#cc2229'],
+    appearance: { skin: '#e8b288', hairStyle: 'spiky', hairColor: '#1c1816', shirt: '#1e202b', shorts: '#18181b', shoes: '#cc2229', headgear: 'band', bib: '07' },
+  },
+  {
+    id: 'panda',
+    name: 'Panda Warrior',
+    desc: '3D Panda Ears + black/white kit',
+    price: 80,
+    colors: ['#f5f5f5', '#18181b', '#16a34a'],
+    appearance: { skin: '#ffdfc4', hairStyle: 'buns', hairColor: '#1c1816', shirt: '#f5f5f5', shorts: '#18181b', shoes: '#18181b', headgear: 'panda', bib: '23' },
+  },
+  {
+    id: 'ronin',
+    name: 'Sakura Ronin',
+    desc: '3D Woven Straw Kasa Hat',
+    price: 110,
+    colors: ['#cc2229', '#7f1d1d', '#f59e0b'],
+    appearance: { skin: '#ffd4b0', hairStyle: 'topknot', hairColor: '#e5e7eb', shirt: '#cc2229', shorts: '#7f1d1d', shoes: '#f59e0b', headgear: 'kasa', bib: '77' },
+  },
+  {
+    id: 'shogun',
+    name: 'Golden Shogun',
+    desc: '3D Royal Crown + Gold Armor',
+    price: 140,
+    colors: ['#f59e0b', '#7f1d1d', '#f59e0b'],
+    appearance: { skin: '#e8b288', hairStyle: 'mohawk', hairColor: '#d99a26', shirt: '#f59e0b', shorts: '#7f1d1d', shoes: '#f59e0b', headgear: 'crown', bib: '01' },
+  },
+];
+
+function loadOwnedBundles() {
+  try { return new Set(JSON.parse(localStorage.getItem('shogun_bundles_owned') || '["classic"]')); }
+  catch { return new Set(['classic']); }
+}
+let ownedBundles = loadOwnedBundles();
+
+function equipBundle(bundle) {
+  playerAppearance = { ...playerAppearance, ...bundle.appearance };
+  syncCustomizerUI();
+  renderShopUI();
+}
 
 function loadUpgrades() {
   try { return { speed: 0, grip: 0, cooldown: 0, magnet: 0, ...JSON.parse(localStorage.getItem('shogun_upgrades') || '{}') }; }
@@ -255,7 +381,7 @@ function loadOwnedThemes() {
   catch { return new Set(['courtyard']); }
 }
 let ownedThemes = loadOwnedThemes();
-let activeTheme = localStorage.getItem('shogun_theme_active') || 'courtyard';
+let activeTheme = localStorage.getItem('shogun_theme_active') || 'auto';
 
 function renderShopUI() {
   syncCoinsUI();
@@ -265,15 +391,20 @@ function renderShopUI() {
       const lv = playerUpgrades[u.id] || 0;
       const maxed = lv >= u.costs.length;
       const cost = maxed ? 0 : u.costs[lv];
+      const pips = u.costs.map((_, i) => `<span class="shop-pip ${i < lv ? 'filled' : ''}"></span>`).join('');
       const div = document.createElement('div');
       div.className = 'shop-item';
       div.innerHTML = `
-        <div>
-          <strong>${u.name} (Lv ${lv}/${u.costs.length})</strong><br/>
-          <small>${u.desc}</small>
+        <div class="shop-item-head">
+          <div class="shop-icon-badge">${u.icon}</div>
+          <div>
+            <strong>${u.name}</strong><br/>
+            <small>${u.desc}</small>
+            <div class="shop-pips">${pips}</div>
+          </div>
         </div>
         <button class="shop-buy-btn ${maxed ? 'equipped' : ''}" type="button" ${maxed || totalCoins < cost ? 'disabled' : ''}>
-          ${maxed ? 'MAXED!' : `UPGRADE · ${cost} COINS`}
+          ${maxed ? 'MAX LEVEL!' : `UPGRADE · ${cost} COINS`}
         </button>
       `;
       const btn = div.querySelector('button');
@@ -292,17 +423,60 @@ function renderShopUI() {
       shopUpgradesList.appendChild(div);
     }
   }
+  if (shopBundlesList) {
+    shopBundlesList.innerHTML = '';
+    for (const b of OUTFIT_BUNDLES) {
+      const owned = ownedBundles.has(b.id);
+      const isEq = owned && playerAppearance.shirt === b.appearance.shirt && playerAppearance.headgear === b.appearance.headgear;
+      const dots = b.colors.map((c) => `<span class="theme-dot" style="background:${c}"></span>`).join('');
+      const div = document.createElement('div');
+      div.className = 'shop-item';
+      div.innerHTML = `
+        <div>
+          <strong>${b.name}</strong><br/>
+          <small>${b.desc}</small>
+          <div class="theme-swatch-bar">${dots}</div>
+        </div>
+        <button class="shop-buy-btn ${isEq ? 'equipped' : ''}" type="button" ${!owned && totalCoins < b.price ? 'disabled' : ''}>
+          ${isEq ? 'EQUIPPED' : owned ? 'EQUIP OUTFIT' : `UNLOCK · ${b.price} COINS`}
+        </button>
+      `;
+      const btn = div.querySelector('button');
+      btn.addEventListener('click', () => {
+        audio.unlock();
+        if (owned) {
+          audio.playUiClick();
+          equipBundle(b);
+        } else if (totalCoins >= b.price) {
+          setCoins(totalCoins - b.price);
+          ownedBundles.add(b.id);
+          try { localStorage.setItem('shogun_bundles_owned', JSON.stringify([...ownedBundles])); } catch {}
+          audio.playVictoryFanfare();
+          equipBundle(b);
+        }
+      });
+      shopBundlesList.appendChild(div);
+    }
+  }
   if (shopThemesList) {
     shopThemesList.innerHTML = '';
     for (const t of Object.values(ARENA_THEMES)) {
       const owned = ownedThemes.has(t.id);
       const isEq = activeTheme === t.id;
+      const skyHex = `#${t.sky.toString(16).padStart(6, '0')}`;
+      const sunHex = `#${t.sun.toString(16).padStart(6, '0')}`;
+      const grdHex = `#${t.hemiGround.toString(16).padStart(6, '0')}`;
       const div = document.createElement('div');
       div.className = 'shop-item';
       div.innerHTML = `
         <div>
           <strong>${t.name}</strong><br/>
-          <small>${owned ? (isEq ? 'Currently Equipped' : 'Owned · Tap to Equip') : `Unlock for ${t.price} Coins`}</small>
+          <small>${owned ? (isEq ? 'Equipped on All Levels' : 'Owned · Tap to Equip') : `Unlock for ${t.price} Coins`}</small>
+          <div class="theme-swatch-bar">
+            <span class="theme-dot" style="background:${skyHex}"></span>
+            <span class="theme-dot" style="background:${sunHex}"></span>
+            <span class="theme-dot" style="background:${grdHex}"></span>
+          </div>
         </div>
         <button class="shop-buy-btn ${isEq ? 'equipped' : ''}" type="button" ${!owned && totalCoins < t.price ? 'disabled' : ''}>
           ${isEq ? 'EQUIPPED' : owned ? 'EQUIP' : `BUY · ${t.price} COINS`}
@@ -332,6 +506,34 @@ function renderShopUI() {
       });
       shopThemesList.appendChild(div);
     }
+  }
+}
+
+function renderCostumePresets() {
+  if (!costumePresetsRow) return;
+  costumePresetsRow.innerHTML = '';
+  for (const b of OUTFIT_BUNDLES) {
+    const owned = ownedBundles.has(b.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `preset-pill ${owned ? '' : 'locked'}`;
+    btn.textContent = owned ? b.name : `${b.name} (${b.price})`;
+    btn.addEventListener('click', () => {
+      audio.unlock();
+      if (owned) {
+        audio.playUiClick();
+        equipBundle(b);
+      } else {
+        costumesOverlay.classList.add('hidden');
+        renderShopUI();
+        shopOverlay.classList.remove('hidden');
+        shopTabs.forEach((t) => t.classList.toggle('active', t.dataset.shoptab === 'bundles'));
+        document.getElementById('shop-panel-upgrades')?.classList.add('hidden');
+        document.getElementById('shop-panel-bundles')?.classList.remove('hidden');
+        document.getElementById('shop-panel-themes')?.classList.add('hidden');
+      }
+    });
+    costumePresetsRow.appendChild(btn);
   }
 }
 
@@ -396,7 +598,7 @@ function persistSettings() {
 function refreshRecordsUI() {
   const rec = loadRecords();
   if (recStreak) recStreak.textContent = `${rec.dailyStreak || 0} Days`;
-  if (recEndless) recEndless.textContent = `Floor ${rec.endlessBest || 0}`;
+  if (recEndless) recEndless.textContent = `Lv ${campaignMaxLevel}/100`;
   recEasy.textContent = rec.easy ? `${rec.easy.toFixed(1)}s` : '--';
   recMedium.textContent = rec.medium ? `${rec.medium.toFixed(1)}s` : '--';
   recCrazy.textContent = rec.crazy ? `${rec.crazy.toFixed(1)}s` : '--';
@@ -607,23 +809,42 @@ const engine = new HoneycombGameEngine(canvas, audio, {
     if (won) {
       const tNum = Number(time);
       const rank = tNum < 22 ? 'S' : tNum < 40 ? 'A' : 'B';
-      hankoJp.textContent = '突破';
-      hankoEn.textContent = modeId === 'endless' ? `FL ${currentEndlessFloor}` : 'CLEAR';
-      endStamp.textContent = modeId === 'endless' ? `FLOOR ${currentEndlessFloor} CLEARED!` : 'STAGE CLEAR!';
+      hankoJp.textContent = modeId === 'campaign' && campaignSelectedLevel === 100 ? '優勝' : '突破';
+      hankoEn.textContent = modeId === 'campaign' ? `LV ${campaignSelectedLevel}` : 'CLEAR';
+      endStamp.textContent =
+        modeId === 'campaign'
+          ? campaignSelectedLevel === 100
+            ? 'ALL 100 LEVELS CONQUERED!!'
+            : `LEVEL ${campaignSelectedLevel} / 100 CLEARED!`
+          : 'STAGE CLEAR!';
       rankLetter.textContent = rank;
       endRank.classList.remove('hidden');
       mudSneakerSvg.classList.add('hidden');
       endTitle.textContent = modeId === 'daily' ? 'DAILY MAZE CONQUERED!' : 'CONGRATULATIONS!';
+      if (modeId === 'campaign' && campaignSelectedLevel < 100) {
+        campaignSelectedLevel++;
+        campaignMaxLevel = Math.max(campaignMaxLevel, campaignSelectedLevel);
+        persistCampaign();
+        syncCampaignUI();
+      }
     } else {
+      // If died at Level X -> STOP right at Level X and save so player can continue later!
+      if (modeId === 'campaign') {
+        persistCampaign();
+        syncCampaignUI();
+      }
       hankoJp.textContent = '脱落';
-      hankoEn.textContent = 'OUT!';
-      endStamp.textContent = 'MUD WIPEOUT!';
+      hankoEn.textContent = modeId === 'campaign' ? `LV ${campaignSelectedLevel}` : 'OUT!';
+      endStamp.textContent = modeId === 'campaign' ? `STOPPED AT LEVEL ${campaignSelectedLevel}/100` : 'MUD WIPEOUT!';
       endRank.classList.add('hidden');
       mudSneakerSvg.classList.remove('hidden');
       endTitle.textContent = 'TOSSED IN THE MUD!';
     }
 
-    endReason.textContent = reason;
+    endReason.textContent =
+      !won && modeId === 'campaign'
+        ? `${reason} Progress saved — continue Level ${campaignSelectedLevel} anytime!`
+        : reason;
     statTime.textContent = `${time}s`;
     if (statCoins) statCoins.textContent = `+${coinsEarned}`;
     statDoors.textContent = String(doorsOpened ?? 0);
@@ -644,19 +865,18 @@ const engine = new HoneycombGameEngine(canvas, audio, {
       doubleCoinsBtn.textContent = `2X COINS (+${coinsEarned})`;
     }
 
-    // Endless Auto-Advance to Next Floor OR Classic Auto-Next!
-    if (won && modeId === 'endless') {
+    // 100-Level Campaign Auto-Advance OR Classic Auto-Next!
+    if (won && modeId === 'campaign' && campaignSelectedLevel <= 100) {
       nextBtn.classList.remove('hidden');
       autoNextCountdown = 3;
-      nextBtn.textContent = `FLOOR ${currentEndlessFloor + 1} (${autoNextCountdown}s)`;
+      nextBtn.textContent = `LEVEL ${campaignSelectedLevel} (${autoNextCountdown}s)`;
       autoNextTimerId = window.setInterval(() => {
         autoNextCountdown--;
         if (autoNextCountdown <= 0) {
           clearAutoNext();
-          currentEndlessFloor++;
-          launchHoneycomb('endless', { floor: currentEndlessFloor });
+          launchHoneycomb('campaign', { level: campaignSelectedLevel });
         } else {
-          nextBtn.textContent = `FLOOR ${currentEndlessFloor + 1} (${autoNextCountdown}s)`;
+          nextBtn.textContent = `LEVEL ${campaignSelectedLevel} (${autoNextCountdown}s)`;
         }
       }, 1000);
     } else {
@@ -891,6 +1111,7 @@ shopTabs.forEach((tab) => {
     const id = tab.dataset.shoptab;
     shopTabs.forEach((t) => t.classList.toggle('active', t === tab));
     document.getElementById('shop-panel-upgrades')?.classList.toggle('hidden', id !== 'upgrades');
+    document.getElementById('shop-panel-bundles')?.classList.toggle('hidden', id !== 'bundles');
     document.getElementById('shop-panel-themes')?.classList.toggle('hidden', id !== 'themes');
   });
 });
@@ -915,16 +1136,63 @@ honeycombBackBtn.addEventListener('click', () => {
   homeOverlay.classList.remove('hidden');
 });
 
+// 100-Level Stepper & Play Button
+if (lvPrevBtn) {
+  lvPrevBtn.addEventListener('click', () => {
+    if (campaignSelectedLevel > 1) {
+      campaignSelectedLevel--;
+      persistCampaign();
+      syncCampaignUI();
+    }
+  });
+}
+if (lvNextBtn) {
+  lvNextBtn.addEventListener('click', () => {
+    if (campaignSelectedLevel < campaignMaxLevel) {
+      campaignSelectedLevel++;
+      persistCampaign();
+      syncCampaignUI();
+    }
+  });
+}
+if (campaignPlayBtn) {
+  campaignPlayBtn.addEventListener('click', () => {
+    launchHoneycomb('campaign', { level: campaignSelectedLevel });
+  });
+}
 if (dailyPlayBtn) {
   dailyPlayBtn.addEventListener('click', () => {
     const di = getDailyInfo();
     launchHoneycomb('daily', { seed: di.seed, dailyNum: di.dailyNum });
   });
 }
-if (endlessPlayBtn) {
-  endlessPlayBtn.addEventListener('click', () => {
-    currentEndlessFloor = 1;
-    launchHoneycomb('endless', { floor: 1 });
+
+// Drag-to-Rotate on 3D Avatar Preview Canvas!
+let previewDragging = false;
+let previewLastX = 0;
+if (avatarPreviewCanvas) {
+  avatarPreviewCanvas.addEventListener('pointerdown', (e) => {
+    previewDragging = true;
+    previewLastX = e.clientX;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!previewDragging || !previewAvatar) return;
+    const dx = e.clientX - previewLastX;
+    previewLastX = e.clientX;
+    previewAvatar.root.rotation.y += dx * 0.015;
+  });
+  window.addEventListener('pointerup', () => { previewDragging = false; });
+}
+
+if (openShopFromCustBtn) {
+  openShopFromCustBtn.addEventListener('click', () => {
+    costumesOverlay.classList.add('hidden');
+    renderShopUI();
+    shopOverlay.classList.remove('hidden');
+    shopTabs.forEach((t) => t.classList.toggle('active', t.dataset.shoptab === 'bundles'));
+    document.getElementById('shop-panel-upgrades')?.classList.add('hidden');
+    document.getElementById('shop-panel-bundles')?.classList.remove('hidden');
+    document.getElementById('shop-panel-themes')?.classList.add('hidden');
   });
 }
 
@@ -932,6 +1200,7 @@ homeCostumesBtn.addEventListener('click', () => {
   costumesOverlay.classList.remove('hidden');
   ensureAvatarPreview();
   rebuildAvatarPreview();
+  renderCostumePresets();
 });
 costumesCloseBtn.addEventListener('click', () => costumesOverlay.classList.add('hidden'));
 
@@ -956,21 +1225,19 @@ homeSettingsBtn.addEventListener('click', () => settingsOverlay.classList.remove
 
 playBtn.addEventListener('click', () => launchHoneycomb(selectedMode));
 retryBtn.addEventListener('click', () => {
-  if (currentRunMode === 'daily') {
+  if (currentRunMode === 'campaign') {
+    launchHoneycomb('campaign', { level: campaignSelectedLevel });
+  } else if (currentRunMode === 'daily') {
     const di = getDailyInfo();
     launchHoneycomb('daily', { seed: di.seed, dailyNum: di.dailyNum });
-  } else if (currentRunMode === 'endless') {
-    currentEndlessFloor = 1;
-    launchHoneycomb('endless', { floor: 1 });
   } else {
     launchHoneycomb(selectedMode);
   }
 });
 nextBtn.addEventListener('click', () => {
   clearAutoNext();
-  if (currentRunMode === 'endless') {
-    currentEndlessFloor++;
-    launchHoneycomb('endless', { floor: currentEndlessFloor });
+  if (currentRunMode === 'campaign') {
+    launchHoneycomb('campaign', { level: campaignSelectedLevel });
     return;
   }
   const idx = MODE_ORDER.indexOf(selectedMode);
@@ -1078,7 +1345,7 @@ function loop(now) {
     engine.render();
   }
   if (previewRenderer && previewAvatar && !costumesOverlay.classList.contains('hidden')) {
-    previewAvatar.root.rotation.y += dt * 1.15;
+    if (!previewDragging) previewAvatar.root.rotation.y += dt * 0.9;
     previewRenderer.render(previewScene, previewCamera);
   }
 }
