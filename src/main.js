@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { GameShowAudio } from './game/audio.js';
 import { HoneycombGameEngine } from './game/engine.js';
-import { SkippingStonesEngine } from './game/stonesEngine.js';
+import { ShogunsGazeEngine } from './game/gazeEngine.js';
+import { CrumbleRoofEngine } from './game/crumbleEngine.js';
 import { BridgeBlitzEngine } from './game/bridgeEngine.js';
+import { LaserDojoEngine } from './game/laserEngine.js';
 import { createContestantModel, DEFAULT_APPEARANCE } from './game/models.js';
 import { InputController } from './controls/input.js';
 
@@ -30,6 +32,8 @@ const rotateFsBtn = document.getElementById('rotate-fs-btn');
 
 const gamesOverlay = document.getElementById('games-overlay');
 const gamesBackBtn = document.getElementById('games-back-btn');
+const showdownPlayBtn = document.getElementById('showdown-play-btn');
+const showdownBestBadge = document.getElementById('showdown-best-badge');
 const gameTiles = document.querySelectorAll('.game-tile');
 const gamesToast = document.getElementById('games-toast');
 
@@ -130,6 +134,8 @@ const nextBtn = document.getElementById('next-btn');
 const retryBtn = document.getElementById('retry-btn');
 const backMenuBtn = document.getElementById('back-menu-btn');
 
+const SHOWDOWN_POOL = ['honeycomb', 'gaze', 'crumble', 'bridge', 'laser'];
+
 const GAME_META = {
   honeycomb: {
     id: 'honeycomb',
@@ -138,10 +144,17 @@ const GAME_META = {
     spaceLabel: 'Dive Roll',
     spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
   },
-  stones: {
-    id: 'stones',
-    title: 'SKIPPING STONES',
-    kicker: 'SHOGUN CASTLE · MUD LAKE CROSSING',
+  gaze: {
+    id: 'gaze',
+    title: "SHOGUN'S GAZE",
+    kicker: 'SHOGUN CASTLE · RED LIGHT FREEZE',
+    spaceLabel: 'Dive Roll',
+    spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
+  },
+  crumble: {
+    id: 'crumble',
+    title: 'CRUMBLE ROOF',
+    kicker: 'SHOGUN CASTLE · FALLING HEX SURVIVAL',
     spaceLabel: 'Jump',
     spaceCallout: 'PRESS [SPACE] TO JUMP!',
   },
@@ -152,7 +165,41 @@ const GAME_META = {
     spaceLabel: 'Dive Roll',
     spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
   },
+  laser: {
+    id: 'laser',
+    title: 'LASER DOJO',
+    kicker: 'SHOGUN CASTLE · NEON LASER SURVIVAL',
+    spaceLabel: 'Jump',
+    spaceCallout: 'PRESS [SPACE] TO JUMP!',
+  },
 };
+
+// 5-Stage Random Showdown Speedrun state (Stumble-Guys style!)
+let showdownActive = false;
+let showdownQueue = [];
+let showdownIndex = 0;
+let showdownLives = 3;
+let showdownTotalTime = 0;
+let showdownTotalCoins = 0;
+
+function syncShowdownBestUI() {
+  if (!showdownBestBadge) return;
+  const best = Number(localStorage.getItem('shogun_showdown_best') || '0');
+  showdownBestBadge.textContent = best > 0
+    ? `BEST 5-STAGE CROWN TIME: ${best.toFixed(1)}s · 3 HEARTS · +50 CROWN BONUS`
+    : 'ALL 5 MAPS BACK-TO-BACK · 3 HEARTS · +50 CROWN BONUS';
+}
+
+function startShowdownRun() {
+  showdownActive = true;
+  showdownQueue = [...SHOWDOWN_POOL].sort(() => Math.random() - 0.5);
+  showdownIndex = 0;
+  showdownLives = 3;
+  showdownTotalTime = 0;
+  showdownTotalCoins = 0;
+  selectedGame = showdownQueue[0];
+  launchMode('easy', true);
+}
 
 const MODE_ORDER = ['easy', 'medium', 'crazy'];
 let selectedGame = 'honeycomb';
@@ -183,16 +230,10 @@ function loadUnlockedByGame() {
       medium: Boolean(byGame.honeycomb?.medium || legacy.medium || rec.easy),
       crazy: Boolean(byGame.honeycomb?.crazy || legacy.crazy || rec.medium),
     },
-    stones: {
-      easy: true,
-      medium: Boolean(byGame.stones?.medium),
-      crazy: Boolean(byGame.stones?.crazy),
-    },
-    bridge: {
-      easy: true,
-      medium: Boolean(byGame.bridge?.medium),
-      crazy: Boolean(byGame.bridge?.crazy),
-    },
+    gaze: { easy: true, medium: Boolean(byGame.gaze?.medium), crazy: Boolean(byGame.gaze?.crazy) },
+    crumble: { easy: true, medium: Boolean(byGame.crumble?.medium), crazy: Boolean(byGame.crumble?.crazy) },
+    bridge: { easy: true, medium: Boolean(byGame.bridge?.medium), crazy: Boolean(byGame.bridge?.crazy) },
+    laser: { easy: true, medium: Boolean(byGame.laser?.medium), crazy: Boolean(byGame.laser?.crazy) },
   };
 }
 
@@ -426,22 +467,31 @@ const engineCallbacks = {
     triggerMudLens();
   },
   onHUD(state) {
-    roundPill.textContent = state.modeLabel;
+    if (showdownActive) {
+      const meta = GAME_META[selectedGame] || GAME_META.honeycomb;
+      roundPill.textContent = `STAGE ${showdownIndex + 1}/5 · ${meta.title}`;
+    } else {
+      roundPill.textContent = state.modeLabel;
+    }
     timerPill.textContent = formatClock(state.elapsed);
-    if (selectedGame === 'stones') {
-      doorsPill.textContent = `${state.doorsOpened} Rows`;
-    } else if (selectedGame === 'bridge') {
+    if (selectedGame === 'bridge' || selectedGame === 'gaze') {
       doorsPill.textContent = `${state.doorsOpened}m`;
+    } else if (selectedGame === 'crumble') {
+      doorsPill.textContent = `${state.doorsOpened} Tiles`;
+    } else if (selectedGame === 'laser') {
+      doorsPill.textContent = `${state.doorsOpened} Waves`;
     } else {
       doorsPill.textContent = `${state.doorsOpened} Doors`;
     }
     if (hudCoinsVal) hudCoinsVal.textContent = String(state.coinsEarned || 0);
     if (viewToggleBtn) viewToggleBtn.textContent = state.cameraView === 'fp' ? '1P [V]' : '3P [V]';
 
-    // Render crisp red/grey Heart Lives (only re-render DOM when count changes!)
-    const maxHearts = Math.max(1, state.maxEscapes || 1);
-    const aliveHearts = Math.max(0, Math.min(maxHearts, state.escapesLeft));
-    const sig = `${aliveHearts}/${maxHearts}/${state.safeDoorsLeft}`;
+    // Render crisp red/grey Heart Lives (Showdown shows 3 Showdown Hearts!)
+    const maxHearts = showdownActive ? 3 : Math.max(1, state.maxEscapes || 1);
+    const aliveHearts = showdownActive
+      ? Math.max(0, Math.min(3, showdownLives))
+      : Math.max(0, Math.min(maxHearts, state.escapesLeft));
+    const sig = `${showdownActive ? 'S' : 'N'}/${aliveHearts}/${maxHearts}/${state.safeDoorsLeft}`;
     if (sig !== lastHeartSig) {
       lastHeartSig = sig;
       let html = '';
@@ -516,12 +566,113 @@ const engineCallbacks = {
   onRoundEnd({ won, modeId, modeLabel, time, doorsOpened, coinsEarned = 0, reason }) {
     saveRecord(won, modeId, time);
     addCoins(coinsEarned);
-    lastRunSummary = { won, gameId: selectedGame, modeLabel, time, coinsEarned, doorsOpened };
-    if (won) unlockNextMode(modeId);
     clearAutoNext();
     struggleBox.classList.add('hidden');
     hudEl.classList.add('hidden');
     endOverlay.classList.remove('hidden');
+
+    if (showdownActive) {
+      const stageNum = showdownIndex + 1;
+      const tVal = Number(time) || 0;
+      showdownTotalTime += tVal;
+      showdownTotalCoins += coinsEarned;
+
+      if (won) {
+        if (stageNum >= showdownQueue.length) {
+          // BEAT ALL 5 STAGES — SHOGUN CROWN CHAMPION!!
+          const crownBonus = 50;
+          addCoins(crownBonus);
+          showdownTotalCoins += crownBonus;
+          const prevBest = Number(localStorage.getItem('shogun_showdown_best') || '0');
+          if (!prevBest || showdownTotalTime < prevBest) {
+            try { localStorage.setItem('shogun_showdown_best', showdownTotalTime.toFixed(1)); } catch {}
+          }
+          syncShowdownBestUI();
+          lastRunSummary = { won: true, showdown: true, gameId: selectedGame, modeLabel: '5-Stage Showdown', time: showdownTotalTime.toFixed(1), coinsEarned: showdownTotalCoins, doorsOpened: 5 };
+          endCard.classList.add('is-win');
+          endCard.classList.remove('is-loss');
+          hankoJp.textContent = '優勝';
+          hankoEn.textContent = 'CROWN!';
+          endStamp.textContent = '5/5 SHOWDOWN CHAMPION!';
+          rankLetter.textContent = 'S';
+          endRank.classList.remove('hidden');
+          mudSneakerSvg.classList.add('hidden');
+          endTitle.textContent = 'SHOGUN CROWN WON!';
+          endReason.textContent = `You conquered all 5 random arenas in ${showdownTotalTime.toFixed(1)}s! (+50 CROWN BONUS)`;
+          statTime.textContent = `${showdownTotalTime.toFixed(1)}s`;
+          if (statCoins) statCoins.textContent = `+${showdownTotalCoins}`;
+          statDoors.textContent = '5/5';
+          if (shareBtn) shareBtn.textContent = 'SHARE RUN';
+          nextBtn.classList.add('hidden');
+          retryBtn.textContent = 'NEW SHOWDOWN';
+          showdownActive = false;
+          return;
+        }
+
+        // Advance smoothly to next random map in 3 seconds!
+        const nextGameId = showdownQueue[showdownIndex + 1];
+        const nextTitle = (GAME_META[nextGameId] || GAME_META.honeycomb).title;
+        lastRunSummary = { won: true, showdown: true, gameId: selectedGame, modeLabel: `Stage ${stageNum}/5`, time: showdownTotalTime.toFixed(1), coinsEarned: showdownTotalCoins, doorsOpened: stageNum };
+        endCard.classList.add('is-win');
+        endCard.classList.remove('is-loss');
+        hankoJp.textContent = '突破';
+        hankoEn.textContent = `${stageNum}/5`;
+        endStamp.textContent = `STAGE ${stageNum}/5 CLEAR!`;
+        rankLetter.textContent = 'A';
+        endRank.classList.remove('hidden');
+        mudSneakerSvg.classList.add('hidden');
+        endTitle.textContent = `NEXT: ${nextTitle}`;
+        endReason.textContent = `Total Speedrun Time: ${showdownTotalTime.toFixed(1)}s · ${showdownLives} Hearts Left`;
+        statTime.textContent = `${showdownTotalTime.toFixed(1)}s`;
+        if (statCoins) statCoins.textContent = `+${showdownTotalCoins}`;
+        statDoors.textContent = `${stageNum}/5`;
+        if (shareBtn) shareBtn.textContent = 'SHARE RUN';
+        retryBtn.textContent = 'PLAY AGAIN';
+        nextBtn.classList.remove('hidden');
+        autoNextCountdown = 3;
+        nextBtn.textContent = `NEXT STAGE (${autoNextCountdown}s)`;
+        autoNextTimerId = window.setInterval(() => {
+          autoNextCountdown--;
+          if (autoNextCountdown <= 0) {
+            clearAutoNext();
+            showdownIndex++;
+            selectedGame = showdownQueue[showdownIndex];
+            launchMode(showdownIndex >= 3 ? 'medium' : 'easy', true);
+          } else {
+            nextBtn.textContent = `NEXT STAGE (${autoNextCountdown}s)`;
+          }
+        }, 1000);
+        return;
+      }
+
+      // Wiped out during Showdown!
+      showdownLives--;
+      lastRunSummary = { won: false, showdown: true, gameId: selectedGame, modeLabel: `Stage ${stageNum}/5`, time: showdownTotalTime.toFixed(1), coinsEarned: showdownTotalCoins, doorsOpened: stageNum - 1 };
+      endCard.classList.remove('is-win');
+      endCard.classList.add('is-loss');
+      hankoJp.textContent = '脱落';
+      hankoEn.textContent = showdownLives > 0 ? `${showdownLives} LEFT` : 'OUT!';
+      endStamp.textContent = showdownLives > 0 ? `HEART LOST! (${showdownLives} LEFT)` : 'SHOWDOWN OVER!';
+      endRank.classList.add('hidden');
+      mudSneakerSvg.classList.remove('hidden');
+      endTitle.textContent = showdownLives > 0 ? 'TRY STAGE AGAIN!' : `ELIMINATED ON STAGE ${stageNum}/5`;
+      endReason.textContent = reason;
+      statTime.textContent = `${showdownTotalTime.toFixed(1)}s`;
+      if (statCoins) statCoins.textContent = `+${showdownTotalCoins}`;
+      statDoors.textContent = `${stageNum - 1}/5`;
+      if (shareBtn) shareBtn.textContent = 'SHARE RUN';
+      nextBtn.classList.add('hidden');
+      if (showdownLives > 0) {
+        retryBtn.textContent = 'RETRY STAGE';
+      } else {
+        retryBtn.textContent = 'NEW SHOWDOWN';
+        showdownActive = false;
+      }
+      return;
+    }
+
+    lastRunSummary = { won, showdown: false, gameId: selectedGame, modeLabel, time, coinsEarned, doorsOpened };
+    if (won) unlockNextMode(modeId);
 
     endCard.classList.toggle('is-win', won);
     endCard.classList.toggle('is-loss', !won);
@@ -550,6 +701,7 @@ const engineCallbacks = {
     if (statCoins) statCoins.textContent = `+${coinsEarned}`;
     statDoors.textContent = String(doorsOpened ?? 0);
     if (shareBtn) shareBtn.textContent = 'SHARE RUN';
+    retryBtn.textContent = 'PLAY AGAIN';
 
     const hasNext = won && modeId !== 'crazy';
     nextBtn.classList.toggle('hidden', !hasNext);
@@ -572,12 +724,16 @@ const engineCallbacks = {
 };
 
 const honeycombEngine = new HoneycombGameEngine(canvas, audio, engineCallbacks);
-const stonesEngine = new SkippingStonesEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
+const gazeEngine = new ShogunsGazeEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
+const crumbleEngine = new CrumbleRoofEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
 const bridgeEngine = new BridgeBlitzEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
+const laserEngine = new LaserDojoEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
 const engines = {
   honeycomb: honeycombEngine,
-  stones: stonesEngine,
+  gaze: gazeEngine,
+  crumble: crumbleEngine,
   bridge: bridgeEngine,
+  laser: laserEngine,
 };
 let activeEngine = honeycombEngine;
 
@@ -650,12 +806,13 @@ homeFsPill.addEventListener('click', () => toggleFullscreen());
 hudFsBtn.addEventListener('click', () => toggleFullscreen());
 rotateFsBtn.addEventListener('click', () => enterFullscreenLandscape());
 
-function launchMode(mId) {
+function launchMode(mId, keepShowdown = false) {
   clearAutoNext();
+  if (!keepShowdown) showdownActive = false;
   input.reset();
   if (input.mode === 'touch') enterFullscreenLandscape();
   const u = getUnlockedModes();
-  if (!u[mId]) mId = 'easy';
+  if (!keepShowdown && !u[mId]) mId = 'easy';
   selectedMode = mId;
   modeCards.forEach((c) => c.classList.toggle('active', c.dataset.mode === mId));
   clearMudLens();
@@ -697,6 +854,7 @@ applyAllSettings();
 syncCustomizerUI();
 syncModeLocksUI();
 syncCoinsUI();
+syncShowdownBestUI();
 
 // Toggle 1st-Person / 3rd-Person camera with [V] key or HUD button, and instant Retry with [R]!
 viewToggleBtn.addEventListener('click', () => {
@@ -786,15 +944,15 @@ honeycombBackBtn.addEventListener('click', () => {
   gamesOverlay.classList.remove('hidden');
 });
 
-const LOCKED_MAP_MSGS = {
-  boulder: 'Boulder Dash is currently IN DEVELOPMENT — play Honeycomb, Skipping Stones, or Bridge Blitz now!',
-  doordash: 'Door Dash is currently IN DEVELOPMENT — play Honeycomb, Skipping Stones, or Bridge Blitz now!',
-};
+if (showdownPlayBtn) {
+  showdownPlayBtn.addEventListener('click', () => startShowdownRun());
+}
 
 gameTiles.forEach((tile) => {
   tile.addEventListener('click', () => {
     const g = tile.dataset.game;
-    if (g === 'honeycomb' || g === 'stones' || g === 'bridge') {
+    if (engines[g]) {
+      showdownActive = false;
       selectedGame = g;
       syncModeLocksUI();
       modeLockToast.classList.add('hidden');
@@ -806,7 +964,7 @@ gameTiles.forEach((tile) => {
       tile.classList.remove('shake-lock');
       void tile.offsetWidth;
       tile.classList.add('shake-lock');
-      gamesToast.textContent = LOCKED_MAP_MSGS[g] || 'Complete the previous map first!';
+      gamesToast.textContent = 'Coming soon!';
       gamesToast.classList.remove('hidden');
     }
   });
@@ -854,14 +1012,32 @@ homeSettingsBtn.addEventListener('click', () => {
 });
 
 playBtn.addEventListener('click', () => launchMode(selectedMode));
-retryBtn.addEventListener('click', () => launchMode(selectedMode));
+retryBtn.addEventListener('click', () => {
+  if (retryBtn.textContent === 'NEW SHOWDOWN') {
+    startShowdownRun();
+  } else if (showdownActive) {
+    launchMode(showdownIndex >= 3 ? 'medium' : 'easy', true);
+  } else {
+    launchMode(selectedMode);
+  }
+});
 nextBtn.addEventListener('click', () => {
+  if (showdownActive) {
+    clearAutoNext();
+    showdownIndex++;
+    if (showdownIndex < showdownQueue.length) {
+      selectedGame = showdownQueue[showdownIndex];
+      launchMode(showdownIndex >= 3 ? 'medium' : 'easy', true);
+    }
+    return;
+  }
   const idx = MODE_ORDER.indexOf(selectedMode);
   const next = MODE_ORDER[Math.min(MODE_ORDER.length - 1, idx + 1)];
   launchMode(next);
 });
 backMenuBtn.addEventListener('click', () => {
   clearAutoNext();
+  showdownActive = false;
   clearMudLens();
   endOverlay.classList.add('hidden');
   homeOverlay.classList.remove('hidden');
@@ -872,6 +1048,7 @@ backMenuBtn.addEventListener('click', () => {
 });
 menuBtn.addEventListener('click', () => {
   clearAutoNext();
+  showdownActive = false;
   clearMudLens();
   audio.stopMusic();
   hudEl.classList.add('hidden');
