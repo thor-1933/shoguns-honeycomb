@@ -1,16 +1,30 @@
 import * as THREE from 'three';
 import { GameShowAudio } from './game/audio.js';
-import { HoneycombGameEngine } from './game/engine.js';
-import { ShogunsGazeEngine } from './game/gazeEngine.js';
-import { CrumbleRoofEngine } from './game/crumbleEngine.js';
-import { BridgeBlitzEngine } from './game/bridgeEngine.js';
-import { LaserDojoEngine } from './game/laserEngine.js';
+import { HoneycombGameEngine, ARENA_THEMES } from './game/engine.js';
 import { createContestantModel, DEFAULT_APPEARANCE } from './game/models.js';
 import { InputController } from './controls/input.js';
+
+// ==================== AD / REVENUE SDK BRIDGE (POKI / CRAZYGAMES / ADMOB READY) ====================
+window.ShogunAdSDK = {
+  showRewardedAd(reason, onReward) {
+    // Drop-in hook for PokiSDK.rewardedBreak() / CrazyGames.SDK.ad.requestAd('rewarded') / AdMob!
+    if (typeof window.PokiSDK !== 'undefined' && window.PokiSDK.rewardedBreak) {
+      window.PokiSDK.rewardedBreak().then((ok) => { if (ok && onReward) onReward(); });
+      return;
+    }
+    if (typeof window.CrazyGames !== 'undefined' && window.CrazyGames.SDK?.ad) {
+      window.CrazyGames.SDK.ad.requestAd('rewarded', { adFinished: () => onReward && onReward() });
+      return;
+    }
+    // Instant demo reward when running standalone on web before portal submission
+    if (onReward) onReward();
+  },
+};
 
 const canvas = document.getElementById('game-canvas');
 const homeOverlay = document.getElementById('home-overlay');
 const homePlayBtn = document.getElementById('home-play-btn');
+const homeShopBtn = document.getElementById('home-shop-btn');
 const homeCostumesBtn = document.getElementById('home-costumes-btn');
 const homeRecordsBtn = document.getElementById('home-records-btn');
 const homeSettingsBtn = document.getElementById('home-settings-btn');
@@ -30,18 +44,21 @@ const rotateTitle = document.getElementById('rotate-title');
 const rotateDesc = document.getElementById('rotate-desc');
 const rotateFsBtn = document.getElementById('rotate-fs-btn');
 
-const gamesOverlay = document.getElementById('games-overlay');
-const gamesBackBtn = document.getElementById('games-back-btn');
-const showdownPlayBtn = document.getElementById('showdown-play-btn');
-const showdownBestBadge = document.getElementById('showdown-best-badge');
-const gameTiles = document.querySelectorAll('.game-tile');
-const gamesToast = document.getElementById('games-toast');
+// Shop & Themes
+const shopOverlay = document.getElementById('shop-overlay');
+const shopCoinsVal = document.getElementById('shop-coins-val');
+const shopTabs = document.querySelectorAll('.shoptab');
+const shopUpgradesList = document.getElementById('shop-upgrades-list');
+const shopThemesList = document.getElementById('shop-themes-list');
+const shopCloseBtn = document.getElementById('shop-close-btn');
 
+// Costumes
 const costumesOverlay = document.getElementById('costumes-overlay');
 const avatarPreviewCanvas = document.getElementById('avatar-preview-canvas');
 const randomAvatarBtn = document.getElementById('random-avatar-btn');
 const costumesCloseBtn = document.getElementById('costumes-close-btn');
 
+// Settings
 const settingsTabs = document.querySelectorAll('.stab');
 const musicVolSlider = document.getElementById('music-vol-slider');
 const musicVolVal = document.getElementById('music-vol-val');
@@ -52,18 +69,26 @@ const camSensSlider = document.getElementById('cam-sens-slider');
 const camSensVal = document.getElementById('cam-sens-val');
 const invertYBtn = document.getElementById('invert-y-btn');
 
+// Records & Leaderboard
 const recordsOverlay = document.getElementById('records-overlay');
 const recordsCloseBtn = document.getElementById('records-close-btn');
+const recStreak = document.getElementById('rec-streak');
+const recEndless = document.getElementById('rec-endless');
 const recEasy = document.getElementById('rec-easy');
 const recMedium = document.getElementById('rec-medium');
 const recCrazy = document.getElementById('rec-crazy');
 const recWins = document.getElementById('rec-wins');
 const recMud = document.getElementById('rec-mud');
+const weeklyLbList = document.getElementById('weekly-lb-list');
 
+// Honeycomb Mode Hub
 const menuOverlay = document.getElementById('menu-overlay');
-const modeSelectKicker = document.getElementById('mode-select-kicker');
-const modeSelectTitle = document.getElementById('mode-select-title');
 const honeycombBackBtn = document.getElementById('honeycomb-back-btn');
+const dailyPlayBtn = document.getElementById('daily-play-btn');
+const dailyBtnTitle = document.getElementById('daily-btn-title');
+const dailyBtnSub = document.getElementById('daily-btn-sub');
+const endlessPlayBtn = document.getElementById('endless-play-btn');
+const endlessBtnSub = document.getElementById('endless-btn-sub');
 const modeCards = document.querySelectorAll('.ema-card');
 const modeLockToast = document.getElementById('mode-lock-toast');
 const playBtn = document.getElementById('play-btn');
@@ -73,6 +98,7 @@ const settingsOpenBtn = document.getElementById('settings-open-btn');
 const settingsCloseBtn = document.getElementById('settings-close-btn');
 const settingsMuteBtn = document.getElementById('settings-mute-btn');
 
+// HUD
 const hudEl = document.getElementById('hud');
 const roundPill = document.getElementById('round-pill');
 const timerPill = document.getElementById('timer-pill');
@@ -86,37 +112,18 @@ const struggleFill = document.getElementById('struggle-fill');
 const struggleTimeFill = document.getElementById('struggle-time-fill');
 const dashFill = document.getElementById('dash-fill');
 const spaceCallout = document.getElementById('space-callout');
-const spaceAbilityName = document.getElementById('space-ability-name');
-const cGaugeEl = document.getElementById('c-gauge');
 const peekFill = document.getElementById('peek-fill');
 const peekBtn = document.getElementById('peek-btn');
 const peekLabel = document.getElementById('peek-label');
 const cAbilityName = document.getElementById('c-ability-name');
 const cCallout = document.getElementById('c-callout');
 const btnPeekTouch = document.getElementById('btn-peek');
-const btnDashTouch = document.getElementById('btn-dash');
 const muteBtn = document.getElementById('mute-btn');
 const eqBars = document.getElementById('eq-bars');
 const muteLabel = document.getElementById('mute-label');
 const menuBtn = document.getElementById('menu-btn');
 
-const BANNER_SVGS = {
-  alert:
-    '<svg class="b-pulse" viewBox="0 0 24 24"><path d="M12 2L2 20h20L12 2z" fill="#ffe047" stroke="#4a1208" stroke-width="2" stroke-linejoin="round"/><rect x="11" y="9" width="2" height="5" rx="1" fill="#4a1208"/><circle cx="12" cy="16.5" r="1.3" fill="#4a1208"/></svg>',
-  cam:
-    '<svg class="b-pulse" viewBox="0 0 24 24"><line x1="2" y1="6" x2="22" y2="6" stroke="#2c1004" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="6" x2="12" y2="11" stroke="#2c1004" stroke-width="2.2"/><rect x="5" y="11" width="14" height="8" rx="4" fill="#3b9cff" stroke="#2c1004" stroke-width="2"/></svg>',
-  spin:
-    '<svg class="b-spin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-8.5 6" fill="none" stroke="#2c1004" stroke-width="2.8" stroke-linecap="round"/><polygon points="2,6 8,7 5,12" fill="#2c1004"/></svg>',
-  mud:
-    '<svg class="b-pulse" viewBox="0 0 24 24"><path d="M12 3C8 9 5 12 5 15.5a7 7 0 0 0 14 0C19 12 16 9 12 3z" fill="#ffe066" stroke="#2e1606" stroke-width="2"/></svg>',
-  win:
-    '<svg class="b-pulse" viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9" fill="#ffe047" stroke="#0e4725" stroke-width="2" stroke-linejoin="round"/></svg>',
-  escape:
-    '<svg class="b-pulse" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="#082913" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  bonk:
-    '<svg class="b-pulse" viewBox="0 0 24 24"><polygon points="12,1 14.8,8 22,6.5 16.8,12 22,17.5 14.8,16 12,23 9.2,16 2,17.5 7.2,12 2,6.5 9.2,8" fill="#ff474d" stroke="#2c1004" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-};
-
+// End Dashboard
 const endOverlay = document.getElementById('end-overlay');
 const endCard = document.getElementById('end-card');
 const hankoJp = document.getElementById('hanko-jp');
@@ -130,80 +137,29 @@ const endReason = document.getElementById('end-reason');
 const statTime = document.getElementById('stat-time');
 const statCoins = document.getElementById('stat-coins');
 const statDoors = document.getElementById('stat-doors');
+const reviveBtn = document.getElementById('revive-btn');
+const doubleCoinsBtn = document.getElementById('double-coins-btn');
 const nextBtn = document.getElementById('next-btn');
 const retryBtn = document.getElementById('retry-btn');
 const backMenuBtn = document.getElementById('back-menu-btn');
 
-const SHOWDOWN_POOL = ['honeycomb', 'gaze', 'crumble', 'bridge', 'laser'];
-
-const GAME_META = {
-  honeycomb: {
-    id: 'honeycomb',
-    title: "SHOGUN'S HONEYCOMB",
-    kicker: 'SHOGUN CASTLE · 3D MAZE ARENA',
-    spaceLabel: 'Dive Roll',
-    spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
-  },
-  gaze: {
-    id: 'gaze',
-    title: "SHOGUN'S GAZE",
-    kicker: 'SHOGUN CASTLE · RED LIGHT FREEZE',
-    spaceLabel: 'Dive Roll',
-    spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
-  },
-  crumble: {
-    id: 'crumble',
-    title: 'CRUMBLE ROOF',
-    kicker: 'SHOGUN CASTLE · FALLING HEX SURVIVAL',
-    spaceLabel: 'Jump',
-    spaceCallout: 'PRESS [SPACE] TO JUMP!',
-  },
-  bridge: {
-    id: 'bridge',
-    title: 'BRIDGE BLITZ',
-    kicker: 'SHOGUN CASTLE · SWAYING MUD CANYON',
-    spaceLabel: 'Dive Roll',
-    spaceCallout: 'PRESS [SPACE] DIVE-ROLL!',
-  },
-  laser: {
-    id: 'laser',
-    title: 'LASER DOJO',
-    kicker: 'SHOGUN CASTLE · NEON LASER SURVIVAL',
-    spaceLabel: 'Jump',
-    spaceCallout: 'PRESS [SPACE] TO JUMP!',
-  },
+const BANNER_SVGS = {
+  alert: '<svg class="b-pulse" viewBox="0 0 24 24"><path d="M12 2L2 20h20L12 2z" fill="#ffe047" stroke="#4a1208" stroke-width="2" stroke-linejoin="round"/><rect x="11" y="9" width="2" height="5" rx="1" fill="#4a1208"/><circle cx="12" cy="16.5" r="1.3" fill="#4a1208"/></svg>',
+  cam: '<svg class="b-pulse" viewBox="0 0 24 24"><line x1="2" y1="6" x2="22" y2="6" stroke="#2c1004" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="6" x2="12" y2="11" stroke="#2c1004" stroke-width="2.2"/><rect x="5" y="11" width="14" height="8" rx="4" fill="#3b9cff" stroke="#2c1004" stroke-width="2"/></svg>',
+  spin: '<svg class="b-spin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-8.5 6" fill="none" stroke="#2c1004" stroke-width="2.8" stroke-linecap="round"/><polygon points="2,6 8,7 5,12" fill="#2c1004"/></svg>',
+  mud: '<svg class="b-pulse" viewBox="0 0 24 24"><path d="M12 3C8 9 5 12 5 15.5a7 7 0 0 0 14 0C19 12 16 9 12 3z" fill="#ffe066" stroke="#2e1606" stroke-width="2"/></svg>',
+  win: '<svg class="b-pulse" viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9" fill="#ffe047" stroke="#0e4725" stroke-width="2" stroke-linejoin="round"/></svg>',
+  escape: '<svg class="b-pulse" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="#082913" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bonk: '<svg class="b-pulse" viewBox="0 0 24 24"><polygon points="12,1 14.8,8 22,6.5 16.8,12 22,17.5 14.8,16 12,23 9.2,16 2,17.5 7.2,12 2,6.5 9.2,8" fill="#ff474d" stroke="#2c1004" stroke-width="1.8" stroke-linejoin="round"/></svg>',
 };
 
-// 5-Stage Random Showdown Speedrun state (Stumble-Guys style!)
-let showdownActive = false;
-let showdownQueue = [];
-let showdownIndex = 0;
-let showdownLives = 3;
-let showdownTotalTime = 0;
-let showdownTotalCoins = 0;
-
-function syncShowdownBestUI() {
-  if (!showdownBestBadge) return;
-  const best = Number(localStorage.getItem('shogun_showdown_best') || '0');
-  showdownBestBadge.textContent = best > 0
-    ? `BEST 5-STAGE CROWN TIME: ${best.toFixed(1)}s · 3 HEARTS · +50 CROWN BONUS`
-    : 'ALL 5 MAPS BACK-TO-BACK · 3 HEARTS · +50 CROWN BONUS';
-}
-
-function startShowdownRun() {
-  showdownActive = true;
-  showdownQueue = [...SHOWDOWN_POOL].sort(() => Math.random() - 0.5);
-  showdownIndex = 0;
-  showdownLives = 3;
-  showdownTotalTime = 0;
-  showdownTotalCoins = 0;
-  selectedGame = showdownQueue[0];
-  launchMode('easy', true);
-}
-
+// ==================== PERSISTENT STATE: COINS, UPGRADES, THEMES, DAILY, ENDLESS ====================
 const MODE_ORDER = ['easy', 'medium', 'crazy'];
-let selectedGame = 'honeycomb';
 let selectedMode = 'easy';
+let currentRunMode = 'easy'; // 'easy' | 'medium' | 'crazy' | 'daily' | 'endless'
+let currentEndlessFloor = 1;
+let revivedThisRun = false;
+let doubledThisRun = false;
 let autoNextTimerId = null;
 let autoNextCountdown = 0;
 
@@ -216,73 +172,206 @@ function clearAutoNext() {
   nextBtn.textContent = 'NEXT ROUND';
 }
 
-function loadUnlockedByGame() {
+function getDailyInfo() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const seed = y * 10000 + m * 100 + d;
+  const epoch = new Date(2026, 0, 1);
+  const dailyNum = Math.max(1, Math.floor((now - epoch) / 86400000));
+  return { key, seed, dailyNum };
+}
+
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem('shogun_records') || '{}'); } catch { return {}; }
+}
+
+function saveRecord(won, modeId, timeStr) {
   const rec = loadRecords();
-  let legacy = {};
-  let byGame = {};
-  try {
-    legacy = JSON.parse(localStorage.getItem('shogun_unlocked') || '{}');
-    byGame = JSON.parse(localStorage.getItem('shogun_unlocked_maps') || '{}');
-  } catch {}
+  rec.wins = (rec.wins || 0) + (won ? 1 : 0);
+  rec.mud = (rec.mud || 0) + (won ? 0 : 1);
+  if (won) {
+    const t = Number(timeStr);
+    if (!rec[modeId] || t < rec[modeId]) rec[modeId] = t;
+    if (modeId === 'daily') {
+      const di = getDailyInfo();
+      if (rec.dailyLastKey !== di.key) {
+        rec.dailyStreak = (rec.dailyStreak || 0) + 1;
+        rec.dailyLastKey = di.key;
+      }
+    }
+    if (modeId === 'endless') {
+      rec.endlessBest = Math.max(rec.endlessBest || 0, currentEndlessFloor);
+    }
+  }
+  try { localStorage.setItem('shogun_records', JSON.stringify(rec)); } catch {}
+}
+
+let totalCoins = Number(localStorage.getItem('shogun_coins') || '0') || 0;
+let lastRunSummary = null;
+
+function setCoins(val) {
+  totalCoins = Math.max(0, Math.floor(val));
+  try { localStorage.setItem('shogun_coins', String(totalCoins)); } catch {}
+  syncCoinsUI();
+}
+
+function addCoins(amount) {
+  if (!amount || amount <= 0) return;
+  setCoins(totalCoins + amount);
+}
+
+function syncCoinsUI() {
+  if (homeCoinsText) homeCoinsText.textContent = `${totalCoins} COINS`;
+  if (shopCoinsVal) shopCoinsVal.textContent = `${totalCoins} COINS`;
+  const rec = loadRecords();
+  const di = getDailyInfo();
+  if (homeCoinGoal) {
+    homeCoinGoal.textContent = rec.dailyStreak > 0 ? `· ${rec.dailyStreak}-DAY STREAK` : '· UPGRADES & THEMES';
+  }
+  if (dailyBtnTitle) dailyBtnTitle.textContent = `DAILY MAZE #${di.dailyNum}`;
+  if (dailyBtnSub) dailyBtnSub.textContent = `STREAK: ${rec.dailyStreak || 0} DAYS`;
+  if (endlessBtnSub) endlessBtnSub.textContent = `BEST: FLOOR ${rec.endlessBest || 0}`;
+}
+
+// Permanent Upgrades (#1)
+const UPGRADE_DEFS = [
+  { id: 'speed', name: 'Sprint Sandals', desc: '+5% faster run speed per level', costs: [25, 45, 75, 110, 160] },
+  { id: 'grip', name: 'Slippery Grip', desc: 'Easier wiggle-free Guard escapes', costs: [25, 45, 75, 110, 160] },
+  { id: 'cooldown', name: 'Ninja Cooldown', desc: '-12% Smoke / TV Cam recharge', costs: [30, 55, 85, 120, 170] },
+  { id: 'magnet', name: 'Coin Magnet', desc: 'Auto-pulls nearby Golden Coins', costs: [35, 60, 95, 135, 190] },
+];
+
+function loadUpgrades() {
+  try { return { speed: 0, grip: 0, cooldown: 0, magnet: 0, ...JSON.parse(localStorage.getItem('shogun_upgrades') || '{}') }; }
+  catch { return { speed: 0, grip: 0, cooldown: 0, magnet: 0 }; }
+}
+let playerUpgrades = loadUpgrades();
+
+function loadOwnedThemes() {
+  try { return new Set(JSON.parse(localStorage.getItem('shogun_themes_owned') || '["courtyard"]')); }
+  catch { return new Set(['courtyard']); }
+}
+let ownedThemes = loadOwnedThemes();
+let activeTheme = localStorage.getItem('shogun_theme_active') || 'courtyard';
+
+function renderShopUI() {
+  syncCoinsUI();
+  if (shopUpgradesList) {
+    shopUpgradesList.innerHTML = '';
+    for (const u of UPGRADE_DEFS) {
+      const lv = playerUpgrades[u.id] || 0;
+      const maxed = lv >= u.costs.length;
+      const cost = maxed ? 0 : u.costs[lv];
+      const div = document.createElement('div');
+      div.className = 'shop-item';
+      div.innerHTML = `
+        <div>
+          <strong>${u.name} (Lv ${lv}/${u.costs.length})</strong><br/>
+          <small>${u.desc}</small>
+        </div>
+        <button class="shop-buy-btn ${maxed ? 'equipped' : ''}" type="button" ${maxed || totalCoins < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAXED!' : `UPGRADE · ${cost} COINS`}
+        </button>
+      `;
+      const btn = div.querySelector('button');
+      if (!maxed) {
+        btn.addEventListener('click', () => {
+          if (totalCoins < cost) return;
+          setCoins(totalCoins - cost);
+          playerUpgrades[u.id] = lv + 1;
+          try { localStorage.setItem('shogun_upgrades', JSON.stringify(playerUpgrades)); } catch {}
+          engine.setUpgrades(playerUpgrades);
+          audio.unlock();
+          audio.playCoinPickup(3);
+          renderShopUI();
+        });
+      }
+      shopUpgradesList.appendChild(div);
+    }
+  }
+  if (shopThemesList) {
+    shopThemesList.innerHTML = '';
+    for (const t of Object.values(ARENA_THEMES)) {
+      const owned = ownedThemes.has(t.id);
+      const isEq = activeTheme === t.id;
+      const div = document.createElement('div');
+      div.className = 'shop-item';
+      div.innerHTML = `
+        <div>
+          <strong>${t.name}</strong><br/>
+          <small>${owned ? (isEq ? 'Currently Equipped' : 'Owned · Tap to Equip') : `Unlock for ${t.price} Coins`}</small>
+        </div>
+        <button class="shop-buy-btn ${isEq ? 'equipped' : ''}" type="button" ${!owned && totalCoins < t.price ? 'disabled' : ''}>
+          ${isEq ? 'EQUIPPED' : owned ? 'EQUIP' : `BUY · ${t.price} COINS`}
+        </button>
+      `;
+      const btn = div.querySelector('button');
+      btn.addEventListener('click', () => {
+        audio.unlock();
+        if (owned) {
+          activeTheme = t.id;
+          try { localStorage.setItem('shogun_theme_active', activeTheme); } catch {}
+          engine.setTheme(activeTheme);
+          audio.playUiClick();
+          renderShopUI();
+        } else if (totalCoins >= t.price) {
+          setCoins(totalCoins - t.price);
+          ownedThemes.add(t.id);
+          activeTheme = t.id;
+          try {
+            localStorage.setItem('shogun_themes_owned', JSON.stringify([...ownedThemes]));
+            localStorage.setItem('shogun_theme_active', activeTheme);
+          } catch {}
+          engine.setTheme(activeTheme);
+          audio.playVictoryFanfare();
+          renderShopUI();
+        }
+      });
+      shopThemesList.appendChild(div);
+    }
+  }
+}
+
+function loadUnlockedModes() {
+  const rec = loadRecords();
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('shogun_unlocked') || '{}'); } catch {}
   return {
-    honeycomb: {
-      easy: true,
-      medium: Boolean(byGame.honeycomb?.medium || legacy.medium || rec.easy),
-      crazy: Boolean(byGame.honeycomb?.crazy || legacy.crazy || rec.medium),
-    },
-    gaze: { easy: true, medium: Boolean(byGame.gaze?.medium), crazy: Boolean(byGame.gaze?.crazy) },
-    crumble: { easy: true, medium: Boolean(byGame.crumble?.medium), crazy: Boolean(byGame.crumble?.crazy) },
-    bridge: { easy: true, medium: Boolean(byGame.bridge?.medium), crazy: Boolean(byGame.bridge?.crazy) },
-    laser: { easy: true, medium: Boolean(byGame.laser?.medium), crazy: Boolean(byGame.laser?.crazy) },
+    easy: true,
+    medium: Boolean(saved.medium || rec.easy),
+    crazy: Boolean(saved.crazy || rec.medium),
   };
 }
-
-let unlockedByGame = loadUnlockedByGame();
-
-function getUnlockedModes() {
-  return unlockedByGame[selectedGame] || unlockedByGame.honeycomb;
-}
+let unlockedModes = loadUnlockedModes();
 
 function unlockNextMode(completedMode) {
-  const u = getUnlockedModes();
-  if (completedMode === 'easy') u.medium = true;
-  if (completedMode === 'medium') u.crazy = true;
-  try {
-    localStorage.setItem('shogun_unlocked_maps', JSON.stringify(unlockedByGame));
-    if (selectedGame === 'honeycomb') {
-      localStorage.setItem('shogun_unlocked', JSON.stringify(u));
-    }
-  } catch {}
+  if (completedMode === 'easy') unlockedModes.medium = true;
+  if (completedMode === 'medium') unlockedModes.crazy = true;
+  try { localStorage.setItem('shogun_unlocked', JSON.stringify(unlockedModes)); } catch {}
   syncModeLocksUI();
 }
 
 function syncModeLocksUI() {
-  const u = getUnlockedModes();
-  const meta = GAME_META[selectedGame] || GAME_META.honeycomb;
-  if (modeSelectTitle) modeSelectTitle.textContent = meta.title;
-  if (modeSelectKicker) modeSelectKicker.textContent = meta.kicker;
   modeCards.forEach((card) => {
     const mId = card.dataset.mode;
-    const isLocked = !u[mId];
+    const isLocked = !unlockedModes[mId];
     card.classList.toggle('locked', isLocked);
     const lockEl = card.querySelector('.lock-badge');
     if (lockEl) lockEl.classList.toggle('hidden', !isLocked);
   });
-  if (!u[selectedMode]) {
+  if (!unlockedModes[selectedMode]) {
     selectedMode = 'easy';
     modeCards.forEach((c) => c.classList.toggle('active', c.dataset.mode === 'easy'));
   }
 }
 
 function loadAppearance() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('shogun_appearance') || '{}');
-    return { ...DEFAULT_APPEARANCE, ...saved };
-  } catch {
-    return { ...DEFAULT_APPEARANCE };
-  }
+  try { return { ...DEFAULT_APPEARANCE, ...JSON.parse(localStorage.getItem('shogun_appearance') || '{}') }; }
+  catch { return { ...DEFAULT_APPEARANCE }; }
 }
-
 let playerAppearance = loadAppearance();
 
 function loadSettings() {
@@ -299,64 +388,38 @@ function loadSettings() {
     return { musicVol: 75, sfxVol: 85, graphics: 'high', camSens: 100, invertY: false };
   }
 }
-
 let userSettings = loadSettings();
-
 function persistSettings() {
-  try {
-    localStorage.setItem('shogun_settings', JSON.stringify(userSettings));
-  } catch {}
-}
-
-function loadRecords() {
-  try {
-    return JSON.parse(localStorage.getItem('shogun_records') || '{}');
-  } catch {
-    return {};
-  }
-}
-
-let totalCoins = Number(localStorage.getItem('shogun_coins') || '0') || 0;
-let lastRunSummary = null;
-
-function addCoins(amount) {
-  if (!amount || amount <= 0) return;
-  totalCoins += amount;
-  try {
-    localStorage.setItem('shogun_coins', String(totalCoins));
-  } catch {}
-  syncCoinsUI();
-}
-
-function syncCoinsUI() {
-  if (homeCoinsText) homeCoinsText.textContent = `${totalCoins} COINS`;
-  if (homeCoinGoal) {
-    if (totalCoins < 30) homeCoinGoal.textContent = `· ${30 - totalCoins} MORE FOR FRIEND RACE`;
-    else if (totalCoins < 100) homeCoinGoal.textContent = `· ${100 - totalCoins} MORE FOR GAUNTLET`;
-    else homeCoinGoal.textContent = '· ALL REWARDS READY!';
-  }
-}
-
-function saveRecord(won, modeId, timeStr) {
-  const rec = loadRecords();
-  rec.wins = (rec.wins || 0) + (won ? 1 : 0);
-  rec.mud = (rec.mud || 0) + (won ? 0 : 1);
-  if (won) {
-    const t = Number(timeStr);
-    if (!rec[modeId] || t < rec[modeId]) rec[modeId] = t;
-  }
-  try {
-    localStorage.setItem('shogun_records', JSON.stringify(rec));
-  } catch {}
+  try { localStorage.setItem('shogun_settings', JSON.stringify(userSettings)); } catch {}
 }
 
 function refreshRecordsUI() {
   const rec = loadRecords();
+  if (recStreak) recStreak.textContent = `${rec.dailyStreak || 0} Days`;
+  if (recEndless) recEndless.textContent = `Floor ${rec.endlessBest || 0}`;
   recEasy.textContent = rec.easy ? `${rec.easy.toFixed(1)}s` : '--';
   recMedium.textContent = rec.medium ? `${rec.medium.toFixed(1)}s` : '--';
   recCrazy.textContent = rec.crazy ? `${rec.crazy.toFixed(1)}s` : '--';
   recWins.textContent = String(rec.wins || 0);
-  recMud.textContent = String(rec.mud || 0);
+  if (recMud) recMud.textContent = String(rec.mud || 0);
+
+  if (weeklyLbList) {
+    const rivals = [
+      { name: 'KuroNinja_JP', time: 13.4 },
+      { name: 'TeluguSpeedrun', time: 16.2 },
+      { name: 'ShogunSlayer99', time: 19.8 },
+      { name: 'MudDodger_IN', time: 24.5 },
+      { name: 'SakuraRunner', time: 31.0 },
+    ];
+    const yourBest = rec.daily || rec.easy || rec.medium || null;
+    const rows = [...rivals];
+    if (yourBest) rows.push({ name: 'YOU (Best Run)', time: yourBest, isYou: true });
+    rows.sort((a, b) => a.time - b.time);
+    weeklyLbList.innerHTML = rows
+      .slice(0, 5)
+      .map((r, i) => `<div class="lb-row ${r.isYou ? 'is-you' : ''}"><span>#${i + 1} ${r.name}</span><span>${r.time.toFixed(1)}s</span></div>`)
+      .join('');
+  }
 }
 
 // ==================== LIVE 3D AVATAR PREVIEW RENDERER ====================
@@ -387,10 +450,7 @@ function rebuildAvatarPreview() {
       if (obj.geometry) obj.geometry.dispose();
       if (obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((mt) => {
-          if (mt.map) mt.map.dispose();
-          mt.dispose();
-        });
+        mats.forEach((mt) => { if (mt.map) mt.map.dispose(); mt.dispose(); });
       }
     });
     previewScene.remove(previewAvatar.root);
@@ -410,19 +470,15 @@ function syncCustomizerUI() {
   const styleLabel = playerAppearance.hairStyle.toUpperCase();
   const gearLabel = playerAppearance.headgear === 'none' ? '' : ` · ${playerAppearance.headgear.toUpperCase()}`;
   homeCostumeBadge.textContent = `CUSTOM CONTESTANT · ${styleLabel}${gearLabel}`;
-  try {
-    localStorage.setItem('shogun_appearance', JSON.stringify(playerAppearance));
-  } catch {}
-  if (typeof engines !== 'undefined') {
-    Object.values(engines).forEach((eng) => eng.setAppearance(playerAppearance));
-  }
+  try { localStorage.setItem('shogun_appearance', JSON.stringify(playerAppearance)); } catch {}
+  if (typeof engine !== 'undefined') engine.setAppearance(playerAppearance);
   rebuildAvatarPreview();
 }
 
 modeCards.forEach((card) => {
   card.addEventListener('click', () => {
     const mId = card.dataset.mode;
-    if (!getUnlockedModes()[mId]) {
+    if (!unlockedModes[mId]) {
       card.classList.remove('shake-lock');
       void card.offsetWidth;
       card.classList.add('shake-lock');
@@ -445,7 +501,7 @@ function formatClock(secs) {
 
 function triggerMudLens() {
   mudLensOverlay.classList.add('hidden');
-  void mudLensOverlay.offsetWidth; // restart slide-down animation
+  void mudLensOverlay.offsetWidth;
   mudLensOverlay.classList.remove('hidden');
 }
 
@@ -462,36 +518,20 @@ const HEART_LOST_SVG =
 
 let lastHeartSig = '';
 
-const engineCallbacks = {
+const engine = new HoneycombGameEngine(canvas, audio, {
   onMudLensSplat() {
     triggerMudLens();
   },
   onHUD(state) {
-    if (showdownActive) {
-      const meta = GAME_META[selectedGame] || GAME_META.honeycomb;
-      roundPill.textContent = `STAGE ${showdownIndex + 1}/5 · ${meta.title}`;
-    } else {
-      roundPill.textContent = state.modeLabel;
-    }
+    roundPill.textContent = state.modeLabel;
     timerPill.textContent = formatClock(state.elapsed);
-    if (selectedGame === 'bridge' || selectedGame === 'gaze') {
-      doorsPill.textContent = `${state.doorsOpened}m`;
-    } else if (selectedGame === 'crumble') {
-      doorsPill.textContent = `${state.doorsOpened} Tiles`;
-    } else if (selectedGame === 'laser') {
-      doorsPill.textContent = `${state.doorsOpened} Waves`;
-    } else {
-      doorsPill.textContent = `${state.doorsOpened} Doors`;
-    }
+    doorsPill.textContent = `${state.doorsOpened} Doors`;
     if (hudCoinsVal) hudCoinsVal.textContent = String(state.coinsEarned || 0);
     if (viewToggleBtn) viewToggleBtn.textContent = state.cameraView === 'fp' ? '1P [V]' : '3P [V]';
 
-    // Render crisp red/grey Heart Lives (Showdown shows 3 Showdown Hearts!)
-    const maxHearts = showdownActive ? 3 : Math.max(1, state.maxEscapes || 1);
-    const aliveHearts = showdownActive
-      ? Math.max(0, Math.min(3, showdownLives))
-      : Math.max(0, Math.min(maxHearts, state.escapesLeft));
-    const sig = `${showdownActive ? 'S' : 'N'}/${aliveHearts}/${maxHearts}/${state.safeDoorsLeft}`;
+    const maxHearts = Math.max(1, state.maxEscapes || 1);
+    const aliveHearts = Math.max(0, Math.min(maxHearts, state.escapesLeft));
+    const sig = `${aliveHearts}/${maxHearts}/${state.safeDoorsLeft}`;
     if (sig !== lastHeartSig) {
       lastHeartSig = sig;
       let html = '';
@@ -516,163 +556,50 @@ const engineCallbacks = {
     if (state.phase === 'struggle') {
       struggleBox.classList.remove('hidden');
       const headerEl = struggleBox.querySelector('.struggle-header');
-      if (headerEl) {
-        headerEl.textContent = input.mode === 'touch' ? 'TAP TO ESCAPE!' : 'PRESS SPACE TO ESCAPE';
-      }
+      if (headerEl) headerEl.textContent = input.mode === 'touch' ? 'TAP TO ESCAPE!' : 'PRESS SPACE TO ESCAPE';
       struggleFill.style.width = `${Math.min(100, state.struggleProgress * 100)}%`;
       struggleTimeFill.style.width = `${Math.min(100, state.struggleTimeFrac * 100)}%`;
     } else {
       struggleBox.classList.add('hidden');
     }
 
-    const meta = GAME_META[selectedGame] || GAME_META.honeycomb;
-    if (spaceAbilityName) spaceAbilityName.textContent = meta.spaceLabel;
-    if (btnDashTouch) btnDashTouch.textContent = meta.spaceLabel;
-    if (spaceCallout) spaceCallout.textContent = meta.spaceCallout;
     dashFill.style.width = `${state.dashFrac * 100}%`;
     spaceCallout.classList.toggle('hidden', !state.suggestSpace);
+    peekFill.style.width = `${state.peekActive ? 100 : state.peekFrac * 100}%`;
 
-    const hasCAbility = state.cAbilityType && state.cAbilityType !== 'none';
-    if (cGaugeEl) cGaugeEl.classList.toggle('hidden', !hasCAbility);
-    peekBtn.classList.toggle('hidden', !hasCAbility);
-    btnPeekTouch.classList.toggle('hidden', !hasCAbility);
+    const isSmoke = state.cAbilityType === 'smoke';
+    const baseName = isSmoke ? 'Smoke Bomb' : 'TV Cam';
+    cAbilityName.textContent = baseName;
+    btnPeekTouch.textContent = state.peekReady ? baseName : `${Math.ceil(state.peekCooldown)}s`;
+    btnPeekTouch.classList.toggle('smoke-mode', isSmoke);
+    btnPeekTouch.classList.toggle('disabled', !state.peekReady && !state.peekActive);
+    btnPeekTouch.classList.toggle('pulse-hint', Boolean(state.suggestC));
+    peekBtn.classList.toggle('smoke-mode', isSmoke);
+    peekBtn.classList.toggle('pulse-hint', Boolean(state.suggestC));
+    cCallout.classList.toggle('hidden', !state.suggestC);
+    cCallout.textContent = isSmoke ? 'PRESS [C] SMOKE!' : 'PRESS [C] CAM!';
 
-    if (hasCAbility) {
-      peekFill.style.width = `${state.peekActive ? 100 : state.peekFrac * 100}%`;
-      const isSmoke = state.cAbilityType === 'smoke';
-      const baseName = isSmoke ? 'Smoke Bomb' : 'TV Cam';
-      cAbilityName.textContent = baseName;
-      btnPeekTouch.textContent = state.peekReady ? baseName : `${Math.ceil(state.peekCooldown)}s`;
-      btnPeekTouch.classList.toggle('smoke-mode', isSmoke);
-      btnPeekTouch.classList.toggle('disabled', !state.peekReady && !state.peekActive);
-      btnPeekTouch.classList.toggle('pulse-hint', Boolean(state.suggestC));
-      peekBtn.classList.toggle('smoke-mode', isSmoke);
-      peekBtn.classList.toggle('pulse-hint', Boolean(state.suggestC));
-      cCallout.classList.toggle('hidden', !state.suggestC);
-      cCallout.textContent = isSmoke ? 'PRESS [C] SMOKE!' : 'PRESS [C] CAM!';
-
-      if (state.peekActive) {
-        peekLabel.textContent = 'LIVE CAM!';
-        peekBtn.classList.remove('disabled');
-      } else if (!state.peekReady) {
-        peekLabel.textContent = `${baseName} ${Math.ceil(state.peekCooldown)}s`;
-        peekBtn.classList.add('disabled');
-      } else {
-        peekLabel.textContent = `${baseName} [C]`;
-        peekBtn.classList.remove('disabled');
-      }
+    if (state.peekActive) {
+      peekLabel.textContent = 'LIVE CAM!';
+      peekBtn.classList.remove('disabled');
+    } else if (!state.peekReady) {
+      peekLabel.textContent = `${baseName} ${Math.ceil(state.peekCooldown)}s`;
+      peekBtn.classList.add('disabled');
+    } else {
+      peekLabel.textContent = `${baseName} [C]`;
+      peekBtn.classList.remove('disabled');
     }
   },
   onRoundEnd({ won, modeId, modeLabel, time, doorsOpened, coinsEarned = 0, reason }) {
     saveRecord(won, modeId, time);
     addCoins(coinsEarned);
+    lastRunSummary = { won, modeId, modeLabel, time, coinsEarned, doorsOpened, floor: currentEndlessFloor };
+    if (won && MODE_ORDER.includes(modeId)) unlockNextMode(modeId);
     clearAutoNext();
+    doubledThisRun = false;
     struggleBox.classList.add('hidden');
     hudEl.classList.add('hidden');
     endOverlay.classList.remove('hidden');
-
-    if (showdownActive) {
-      const stageNum = showdownIndex + 1;
-      const tVal = Number(time) || 0;
-      showdownTotalTime += tVal;
-      showdownTotalCoins += coinsEarned;
-
-      if (won) {
-        if (stageNum >= showdownQueue.length) {
-          // BEAT ALL 5 STAGES — SHOGUN CROWN CHAMPION!!
-          const crownBonus = 50;
-          addCoins(crownBonus);
-          showdownTotalCoins += crownBonus;
-          const prevBest = Number(localStorage.getItem('shogun_showdown_best') || '0');
-          if (!prevBest || showdownTotalTime < prevBest) {
-            try { localStorage.setItem('shogun_showdown_best', showdownTotalTime.toFixed(1)); } catch {}
-          }
-          syncShowdownBestUI();
-          lastRunSummary = { won: true, showdown: true, gameId: selectedGame, modeLabel: '5-Stage Showdown', time: showdownTotalTime.toFixed(1), coinsEarned: showdownTotalCoins, doorsOpened: 5 };
-          endCard.classList.add('is-win');
-          endCard.classList.remove('is-loss');
-          hankoJp.textContent = '優勝';
-          hankoEn.textContent = 'CROWN!';
-          endStamp.textContent = '5/5 SHOWDOWN CHAMPION!';
-          rankLetter.textContent = 'S';
-          endRank.classList.remove('hidden');
-          mudSneakerSvg.classList.add('hidden');
-          endTitle.textContent = 'SHOGUN CROWN WON!';
-          endReason.textContent = `You conquered all 5 random arenas in ${showdownTotalTime.toFixed(1)}s! (+50 CROWN BONUS)`;
-          statTime.textContent = `${showdownTotalTime.toFixed(1)}s`;
-          if (statCoins) statCoins.textContent = `+${showdownTotalCoins}`;
-          statDoors.textContent = '5/5';
-          if (shareBtn) shareBtn.textContent = 'SHARE RUN';
-          nextBtn.classList.add('hidden');
-          retryBtn.textContent = 'NEW SHOWDOWN';
-          showdownActive = false;
-          return;
-        }
-
-        // Advance smoothly to next random map in 3 seconds!
-        const nextGameId = showdownQueue[showdownIndex + 1];
-        const nextTitle = (GAME_META[nextGameId] || GAME_META.honeycomb).title;
-        lastRunSummary = { won: true, showdown: true, gameId: selectedGame, modeLabel: `Stage ${stageNum}/5`, time: showdownTotalTime.toFixed(1), coinsEarned: showdownTotalCoins, doorsOpened: stageNum };
-        endCard.classList.add('is-win');
-        endCard.classList.remove('is-loss');
-        hankoJp.textContent = '突破';
-        hankoEn.textContent = `${stageNum}/5`;
-        endStamp.textContent = `STAGE ${stageNum}/5 CLEAR!`;
-        rankLetter.textContent = 'A';
-        endRank.classList.remove('hidden');
-        mudSneakerSvg.classList.add('hidden');
-        endTitle.textContent = `NEXT: ${nextTitle}`;
-        endReason.textContent = `Total Speedrun Time: ${showdownTotalTime.toFixed(1)}s · ${showdownLives} Hearts Left`;
-        statTime.textContent = `${showdownTotalTime.toFixed(1)}s`;
-        if (statCoins) statCoins.textContent = `+${showdownTotalCoins}`;
-        statDoors.textContent = `${stageNum}/5`;
-        if (shareBtn) shareBtn.textContent = 'SHARE RUN';
-        retryBtn.textContent = 'PLAY AGAIN';
-        nextBtn.classList.remove('hidden');
-        autoNextCountdown = 3;
-        nextBtn.textContent = `NEXT STAGE (${autoNextCountdown}s)`;
-        autoNextTimerId = window.setInterval(() => {
-          autoNextCountdown--;
-          if (autoNextCountdown <= 0) {
-            clearAutoNext();
-            showdownIndex++;
-            selectedGame = showdownQueue[showdownIndex];
-            launchMode(showdownIndex >= 3 ? 'medium' : 'easy', true);
-          } else {
-            nextBtn.textContent = `NEXT STAGE (${autoNextCountdown}s)`;
-          }
-        }, 1000);
-        return;
-      }
-
-      // Wiped out during Showdown!
-      showdownLives--;
-      lastRunSummary = { won: false, showdown: true, gameId: selectedGame, modeLabel: `Stage ${stageNum}/5`, time: showdownTotalTime.toFixed(1), coinsEarned: showdownTotalCoins, doorsOpened: stageNum - 1 };
-      endCard.classList.remove('is-win');
-      endCard.classList.add('is-loss');
-      hankoJp.textContent = '脱落';
-      hankoEn.textContent = showdownLives > 0 ? `${showdownLives} LEFT` : 'OUT!';
-      endStamp.textContent = showdownLives > 0 ? `HEART LOST! (${showdownLives} LEFT)` : 'SHOWDOWN OVER!';
-      endRank.classList.add('hidden');
-      mudSneakerSvg.classList.remove('hidden');
-      endTitle.textContent = showdownLives > 0 ? 'TRY STAGE AGAIN!' : `ELIMINATED ON STAGE ${stageNum}/5`;
-      endReason.textContent = reason;
-      statTime.textContent = `${showdownTotalTime.toFixed(1)}s`;
-      if (statCoins) statCoins.textContent = `+${showdownTotalCoins}`;
-      statDoors.textContent = `${stageNum - 1}/5`;
-      if (shareBtn) shareBtn.textContent = 'SHARE RUN';
-      nextBtn.classList.add('hidden');
-      if (showdownLives > 0) {
-        retryBtn.textContent = 'RETRY STAGE';
-      } else {
-        retryBtn.textContent = 'NEW SHOWDOWN';
-        showdownActive = false;
-      }
-      return;
-    }
-
-    lastRunSummary = { won, showdown: false, gameId: selectedGame, modeLabel, time, coinsEarned, doorsOpened };
-    if (won) unlockNextMode(modeId);
 
     endCard.classList.toggle('is-win', won);
     endCard.classList.toggle('is-loss', !won);
@@ -681,19 +608,19 @@ const engineCallbacks = {
       const tNum = Number(time);
       const rank = tNum < 22 ? 'S' : tNum < 40 ? 'A' : 'B';
       hankoJp.textContent = '突破';
-      hankoEn.textContent = 'CLEAR';
-      endStamp.textContent = 'STAGE CLEAR!';
+      hankoEn.textContent = modeId === 'endless' ? `FL ${currentEndlessFloor}` : 'CLEAR';
+      endStamp.textContent = modeId === 'endless' ? `FLOOR ${currentEndlessFloor} CLEARED!` : 'STAGE CLEAR!';
       rankLetter.textContent = rank;
       endRank.classList.remove('hidden');
       mudSneakerSvg.classList.add('hidden');
-      endTitle.textContent = 'CONGRATULATIONS!';
+      endTitle.textContent = modeId === 'daily' ? 'DAILY MAZE CONQUERED!' : 'CONGRATULATIONS!';
     } else {
       hankoJp.textContent = '脱落';
       hankoEn.textContent = 'OUT!';
       endStamp.textContent = 'MUD WIPEOUT!';
       endRank.classList.add('hidden');
       mudSneakerSvg.classList.remove('hidden');
-      endTitle.textContent = selectedGame === 'honeycomb' ? 'TOSSED IN THE MUD!' : 'SPLASHED IN THE MUD!';
+      endTitle.textContent = 'TOSSED IN THE MUD!';
     }
 
     endReason.textContent = reason;
@@ -701,41 +628,58 @@ const engineCallbacks = {
     if (statCoins) statCoins.textContent = `+${coinsEarned}`;
     statDoors.textContent = String(doorsOpened ?? 0);
     if (shareBtn) shareBtn.textContent = 'SHARE RUN';
-    retryBtn.textContent = 'PLAY AGAIN';
 
-    const hasNext = won && modeId !== 'crazy';
-    nextBtn.classList.toggle('hidden', !hasNext);
-    if (hasNext) {
-      const nextIdx = Math.min(MODE_ORDER.length - 1, MODE_ORDER.indexOf(modeId) + 1);
-      const nextModeId = MODE_ORDER[nextIdx];
-      autoNextCountdown = 5;
-      nextBtn.textContent = `NEXT ROUND (${autoNextCountdown}s)`;
+    // #6 Revenue & Retention Buttons: Revive on Wipeout OR 2x Coins on Win!
+    if (reviveBtn) {
+      const canRevive = !won && !revivedThisRun;
+      reviveBtn.classList.toggle('hidden', !canRevive);
+      if (canRevive) {
+        reviveBtn.textContent = totalCoins >= 50 ? 'REVIVE (50 COINS)' : 'FREE REVIVE (AD)';
+      }
+    }
+    if (doubleCoinsBtn) {
+      const canDouble = won && coinsEarned > 0;
+      doubleCoinsBtn.classList.toggle('hidden', !canDouble);
+      doubleCoinsBtn.disabled = false;
+      doubleCoinsBtn.textContent = `2X COINS (+${coinsEarned})`;
+    }
+
+    // Endless Auto-Advance to Next Floor OR Classic Auto-Next!
+    if (won && modeId === 'endless') {
+      nextBtn.classList.remove('hidden');
+      autoNextCountdown = 3;
+      nextBtn.textContent = `FLOOR ${currentEndlessFloor + 1} (${autoNextCountdown}s)`;
       autoNextTimerId = window.setInterval(() => {
         autoNextCountdown--;
         if (autoNextCountdown <= 0) {
           clearAutoNext();
-          launchMode(nextModeId);
+          currentEndlessFloor++;
+          launchHoneycomb('endless', { floor: currentEndlessFloor });
         } else {
-          nextBtn.textContent = `NEXT ROUND (${autoNextCountdown}s)`;
+          nextBtn.textContent = `FLOOR ${currentEndlessFloor + 1} (${autoNextCountdown}s)`;
         }
       }, 1000);
+    } else {
+      const hasNext = won && MODE_ORDER.includes(modeId) && modeId !== 'crazy';
+      nextBtn.classList.toggle('hidden', !hasNext);
+      if (hasNext) {
+        const nextIdx = Math.min(MODE_ORDER.length - 1, MODE_ORDER.indexOf(modeId) + 1);
+        const nextModeId = MODE_ORDER[nextIdx];
+        autoNextCountdown = 5;
+        nextBtn.textContent = `NEXT ROUND (${autoNextCountdown}s)`;
+        autoNextTimerId = window.setInterval(() => {
+          autoNextCountdown--;
+          if (autoNextCountdown <= 0) {
+            clearAutoNext();
+            launchHoneycomb(nextModeId);
+          } else {
+            nextBtn.textContent = `NEXT ROUND (${autoNextCountdown}s)`;
+          }
+        }, 1000);
+      }
     }
   },
-};
-
-const honeycombEngine = new HoneycombGameEngine(canvas, audio, engineCallbacks);
-const gazeEngine = new ShogunsGazeEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
-const crumbleEngine = new CrumbleRoofEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
-const bridgeEngine = new BridgeBlitzEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
-const laserEngine = new LaserDojoEngine(canvas, audio, engineCallbacks, honeycombEngine.renderer);
-const engines = {
-  honeycomb: honeycombEngine,
-  gaze: gazeEngine,
-  crumble: crumbleEngine,
-  bridge: bridgeEngine,
-  laser: laserEngine,
-};
-let activeEngine = honeycombEngine;
+});
 
 const input = new InputController({
   canvas,
@@ -746,18 +690,16 @@ const input = new InputController({
   cameraSwipeZoneEl: document.getElementById('camera-swipe-zone'),
   btnDashEl: document.getElementById('btn-dash'),
   btnPeekEl: document.getElementById('btn-peek'),
-  onCameraDelta: (dx, dy) => activeEngine.rotateCamera(dx, dy),
+  onCameraDelta: (dx, dy) => engine.rotateCamera(dx, dy),
 });
 
 function supportsFullscreenApi() {
   const el = document.documentElement;
   return Boolean(el.requestFullscreen || el.webkitRequestFullscreen);
 }
-
 function isInFullscreen() {
   return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
 }
-
 async function enterFullscreenLandscape() {
   try {
     const el = document.documentElement;
@@ -771,7 +713,6 @@ async function enterFullscreenLandscape() {
   } catch {}
   setTimeout(updateOrientationPrompt, 120);
 }
-
 function toggleFullscreen() {
   if (isInFullscreen()) {
     if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
@@ -780,7 +721,6 @@ function toggleFullscreen() {
     enterFullscreenLandscape();
   }
 }
-
 function updateOrientationPrompt() {
   const isTouch = input.mode === 'touch';
   const isPortrait = window.innerHeight > window.innerWidth;
@@ -799,46 +739,49 @@ function updateOrientationPrompt() {
     }
   }
   rotateOverlay.classList.toggle('hidden', !blockPlay);
-  Object.values(engines).forEach((eng) => eng.resize());
+  engine.resize();
 }
 
 homeFsPill.addEventListener('click', () => toggleFullscreen());
 hudFsBtn.addEventListener('click', () => toggleFullscreen());
 rotateFsBtn.addEventListener('click', () => enterFullscreenLandscape());
 
-function launchMode(mId, keepShowdown = false) {
+function launchHoneycomb(mId, opts = {}) {
   clearAutoNext();
-  if (!keepShowdown) showdownActive = false;
   input.reset();
   if (input.mode === 'touch') enterFullscreenLandscape();
-  const u = getUnlockedModes();
-  if (!keepShowdown && !u[mId]) mId = 'easy';
-  selectedMode = mId;
-  modeCards.forEach((c) => c.classList.toggle('active', c.dataset.mode === mId));
+  if (MODE_ORDER.includes(mId) && !unlockedModes[mId]) mId = 'easy';
+  currentRunMode = mId;
+  if (MODE_ORDER.includes(mId)) {
+    selectedMode = mId;
+    modeCards.forEach((c) => c.classList.toggle('active', c.dataset.mode === mId));
+  }
+  revivedThisRun = false;
   clearMudLens();
   audio.unlock();
   homeOverlay.classList.add('hidden');
-  gamesOverlay.classList.add('hidden');
   menuOverlay.classList.add('hidden');
+  shopOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   hudEl.classList.remove('hidden');
 
-  Object.values(engines).forEach((eng) => eng.stop());
-  activeEngine = engines[selectedGame] || honeycombEngine;
-  activeEngine.resize();
-  activeEngine.setAppearance(playerAppearance);
-  activeEngine.startMode(mId);
+  engine.setAppearance(playerAppearance);
+  engine.setUpgrades(playerUpgrades);
+  engine.startMode(mId, {
+    theme: activeTheme,
+    upgrades: playerUpgrades,
+    ...opts,
+  });
 }
 
-// Apply saved Settings & Character Appearance on boot
 function applyAllSettings() {
   audio.setMusicVolume(userSettings.musicVol / 100);
   audio.setSfxVolume(userSettings.sfxVol / 100);
-  Object.values(engines).forEach((eng) => {
-    eng.setGraphicsQuality(userSettings.graphics);
-    eng.setCameraSensitivity(userSettings.camSens / 100);
-    eng.setInvertY(userSettings.invertY);
-  });
+  engine.setGraphicsQuality(userSettings.graphics);
+  engine.setCameraSensitivity(userSettings.camSens / 100);
+  engine.setInvertY(userSettings.invertY);
+  engine.setUpgrades(playerUpgrades);
+  engine.setTheme(activeTheme);
 
   musicVolSlider.value = String(userSettings.musicVol);
   musicVolVal.textContent = `${userSettings.musicVol}%`;
@@ -854,31 +797,67 @@ applyAllSettings();
 syncCustomizerUI();
 syncModeLocksUI();
 syncCoinsUI();
-syncShowdownBestUI();
 
-// Toggle 1st-Person / 3rd-Person camera with [V] key or HUD button, and instant Retry with [R]!
+// View Toggle [V] & Quick Retry [R]
 viewToggleBtn.addEventListener('click', () => {
-  const v = activeEngine.toggleCameraView();
+  const v = engine.toggleCameraView();
   viewToggleBtn.textContent = v === 'fp' ? '1P [V]' : '3P [V]';
 });
-
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'KeyV' && !hudEl.classList.contains('hidden')) {
-    const v = activeEngine.toggleCameraView();
+    const v = engine.toggleCameraView();
     viewToggleBtn.textContent = v === 'fp' ? '1P [V]' : '3P [V]';
   } else if (e.code === 'KeyR' && !endOverlay.classList.contains('hidden')) {
-    launchMode(selectedMode);
+    retryBtn.click();
   }
 });
+
+// Revive & 2x Coins Revenue Hooks
+if (reviveBtn) {
+  reviveBtn.addEventListener('click', () => {
+    clearAutoNext();
+    const doRevive = () => {
+      revivedThisRun = true;
+      clearMudLens();
+      endOverlay.classList.add('hidden');
+      hudEl.classList.remove('hidden');
+      engine.reviveCurrentRun();
+    };
+    if (totalCoins >= 50) {
+      setCoins(totalCoins - 50);
+      doRevive();
+    } else {
+      window.ShogunAdSDK.showRewardedAd('revive', doRevive);
+    }
+  });
+}
+
+if (doubleCoinsBtn) {
+  doubleCoinsBtn.addEventListener('click', () => {
+    if (doubledThisRun || !lastRunSummary) return;
+    window.ShogunAdSDK.showRewardedAd('double_coins', () => {
+      doubledThisRun = true;
+      addCoins(lastRunSummary.coinsEarned);
+      if (statCoins) statCoins.textContent = `+${lastRunSummary.coinsEarned * 2}`;
+      doubleCoinsBtn.textContent = 'DOUBLED!!';
+      doubleCoinsBtn.disabled = true;
+      audio.playCoinPickup(4);
+    });
+  });
+}
 
 shareBtn.addEventListener('click', async () => {
   clearAutoNext();
   const s = lastRunSummary;
-  const gTitle = (GAME_META[s?.gameId] || GAME_META.honeycomb).title;
+  const di = getDailyInfo();
   const text = s && s.won
-    ? `I cleared ${gTitle} (${s.modeLabel}) in ${s.time}s and earned +${s.coinsEarned} coins! Beat my time: https://shoguns-honeycomb.vercel.app`
-    : `I wiped out straight into the Mud Pit on ${gTitle}! Think you can beat it? https://shoguns-honeycomb.vercel.app`;
+    ? s.modeId === 'daily'
+      ? `I beat Shogun's Honeycomb Daily Maze #${di.dailyNum} in ${s.time}s! Beat my time: https://shoguns-honeycomb.vercel.app`
+      : s.modeId === 'endless'
+        ? `I escaped Endless Floor ${s.floor} of Shogun's Honeycomb! Try to beat me: https://shoguns-honeycomb.vercel.app`
+        : `I escaped Shogun's Honeycomb (${s.modeLabel}) in ${s.time}s and earned +${s.coinsEarned} coins! https://shoguns-honeycomb.vercel.app`
+    : `Shogun's Guard spun me like a helicopter and threw me into the Mud Pit! Try escaping: https://shoguns-honeycomb.vercel.app`;
   try {
     if (navigator.share) {
       await navigator.share({ title: "Shogun's Honeycomb", text, url: 'https://shoguns-honeycomb.vercel.app' });
@@ -900,165 +879,125 @@ settingsTabs.forEach((tab) => {
     });
   });
 });
+musicVolSlider.addEventListener('input', () => { userSettings.musicVol = Number(musicVolSlider.value); applyAllSettings(); persistSettings(); });
+sfxVolSlider.addEventListener('input', () => { userSettings.sfxVol = Number(sfxVolSlider.value); applyAllSettings(); persistSettings(); });
+gfxBtns.forEach((btn) => { btn.addEventListener('click', () => { userSettings.graphics = btn.dataset.gfx; applyAllSettings(); persistSettings(); }); });
+camSensSlider.addEventListener('input', () => { userSettings.camSens = Number(camSensSlider.value); applyAllSettings(); persistSettings(); });
+invertYBtn.addEventListener('click', () => { userSettings.invertY = !userSettings.invertY; applyAllSettings(); persistSettings(); });
 
-musicVolSlider.addEventListener('input', () => {
-  userSettings.musicVol = Number(musicVolSlider.value);
-  applyAllSettings();
-  persistSettings();
-});
-sfxVolSlider.addEventListener('input', () => {
-  userSettings.sfxVol = Number(sfxVolSlider.value);
-  applyAllSettings();
-  persistSettings();
-});
-gfxBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    userSettings.graphics = btn.dataset.gfx;
-    applyAllSettings();
-    persistSettings();
+// Shop Tabs & Open/Close
+shopTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const id = tab.dataset.shoptab;
+    shopTabs.forEach((t) => t.classList.toggle('active', t === tab));
+    document.getElementById('shop-panel-upgrades')?.classList.toggle('hidden', id !== 'upgrades');
+    document.getElementById('shop-panel-themes')?.classList.toggle('hidden', id !== 'themes');
   });
 });
-camSensSlider.addEventListener('input', () => {
-  userSettings.camSens = Number(camSensSlider.value);
-  applyAllSettings();
-  persistSettings();
-});
-invertYBtn.addEventListener('click', () => {
-  userSettings.invertY = !userSettings.invertY;
-  applyAllSettings();
-  persistSettings();
-});
+if (homeShopBtn) {
+  homeShopBtn.addEventListener('click', () => {
+    renderShopUI();
+    shopOverlay.classList.remove('hidden');
+  });
+}
+if (shopCloseBtn) shopCloseBtn.addEventListener('click', () => shopOverlay.classList.add('hidden'));
 
-// Home Hub Navigation
+// Home Hub Navigation -> Straight into Shogun's Honeycomb Mode Hub!
 homePlayBtn.addEventListener('click', () => {
+  syncCoinsUI();
+  syncModeLocksUI();
+  modeLockToast.classList.add('hidden');
   homeOverlay.classList.add('hidden');
-  gamesToast.classList.add('hidden');
-  gamesOverlay.classList.remove('hidden');
-});
-gamesBackBtn.addEventListener('click', () => {
-  gamesOverlay.classList.add('hidden');
-  homeOverlay.classList.remove('hidden');
+  menuOverlay.classList.remove('hidden');
 });
 honeycombBackBtn.addEventListener('click', () => {
   menuOverlay.classList.add('hidden');
-  gamesOverlay.classList.remove('hidden');
+  homeOverlay.classList.remove('hidden');
 });
 
-if (showdownPlayBtn) {
-  showdownPlayBtn.addEventListener('click', () => startShowdownRun());
-}
-
-gameTiles.forEach((tile) => {
-  tile.addEventListener('click', () => {
-    const g = tile.dataset.game;
-    if (engines[g]) {
-      showdownActive = false;
-      selectedGame = g;
-      syncModeLocksUI();
-      modeLockToast.classList.add('hidden');
-      gamesOverlay.classList.add('hidden');
-      menuOverlay.classList.remove('hidden');
-    } else {
-      audio.unlock();
-      audio.playLockedBonk();
-      tile.classList.remove('shake-lock');
-      void tile.offsetWidth;
-      tile.classList.add('shake-lock');
-      gamesToast.textContent = 'Coming soon!';
-      gamesToast.classList.remove('hidden');
-    }
+if (dailyPlayBtn) {
+  dailyPlayBtn.addEventListener('click', () => {
+    const di = getDailyInfo();
+    launchHoneycomb('daily', { seed: di.seed, dailyNum: di.dailyNum });
   });
-});
+}
+if (endlessPlayBtn) {
+  endlessPlayBtn.addEventListener('click', () => {
+    currentEndlessFloor = 1;
+    launchHoneycomb('endless', { floor: 1 });
+  });
+}
 
 homeCostumesBtn.addEventListener('click', () => {
   costumesOverlay.classList.remove('hidden');
   ensureAvatarPreview();
   rebuildAvatarPreview();
 });
-costumesCloseBtn.addEventListener('click', () => {
-  costumesOverlay.classList.add('hidden');
-});
+costumesCloseBtn.addEventListener('click', () => costumesOverlay.classList.add('hidden'));
 
 document.querySelectorAll('[data-part]').forEach((group) => {
   const part = group.dataset.part;
   group.querySelectorAll('[data-val]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      playerAppearance[part] = btn.dataset.val;
-      syncCustomizerUI();
-    });
+    btn.addEventListener('click', () => { playerAppearance[part] = btn.dataset.val; syncCustomizerUI(); });
   });
 });
-
 randomAvatarBtn.addEventListener('click', () => {
   document.querySelectorAll('[data-part]').forEach((group) => {
     const part = group.dataset.part;
     const btns = Array.from(group.querySelectorAll('[data-val]'));
-    if (btns.length > 0) {
-      playerAppearance[part] = btns[Math.floor(Math.random() * btns.length)].dataset.val;
-    }
+    if (btns.length > 0) playerAppearance[part] = btns[Math.floor(Math.random() * btns.length)].dataset.val;
   });
   syncCustomizerUI();
 });
 
-homeRecordsBtn.addEventListener('click', () => {
-  refreshRecordsUI();
-  recordsOverlay.classList.remove('hidden');
-});
-recordsCloseBtn.addEventListener('click', () => {
-  recordsOverlay.classList.add('hidden');
-});
-homeSettingsBtn.addEventListener('click', () => {
-  settingsOverlay.classList.remove('hidden');
-});
+homeRecordsBtn.addEventListener('click', () => { refreshRecordsUI(); recordsOverlay.classList.remove('hidden'); });
+recordsCloseBtn.addEventListener('click', () => recordsOverlay.classList.add('hidden'));
+homeSettingsBtn.addEventListener('click', () => settingsOverlay.classList.remove('hidden'));
 
-playBtn.addEventListener('click', () => launchMode(selectedMode));
+playBtn.addEventListener('click', () => launchHoneycomb(selectedMode));
 retryBtn.addEventListener('click', () => {
-  if (retryBtn.textContent === 'NEW SHOWDOWN') {
-    startShowdownRun();
-  } else if (showdownActive) {
-    launchMode(showdownIndex >= 3 ? 'medium' : 'easy', true);
+  if (currentRunMode === 'daily') {
+    const di = getDailyInfo();
+    launchHoneycomb('daily', { seed: di.seed, dailyNum: di.dailyNum });
+  } else if (currentRunMode === 'endless') {
+    currentEndlessFloor = 1;
+    launchHoneycomb('endless', { floor: 1 });
   } else {
-    launchMode(selectedMode);
+    launchHoneycomb(selectedMode);
   }
 });
 nextBtn.addEventListener('click', () => {
-  if (showdownActive) {
-    clearAutoNext();
-    showdownIndex++;
-    if (showdownIndex < showdownQueue.length) {
-      selectedGame = showdownQueue[showdownIndex];
-      launchMode(showdownIndex >= 3 ? 'medium' : 'easy', true);
-    }
+  clearAutoNext();
+  if (currentRunMode === 'endless') {
+    currentEndlessFloor++;
+    launchHoneycomb('endless', { floor: currentEndlessFloor });
     return;
   }
   const idx = MODE_ORDER.indexOf(selectedMode);
   const next = MODE_ORDER[Math.min(MODE_ORDER.length - 1, idx + 1)];
-  launchMode(next);
+  launchHoneycomb(next);
 });
 backMenuBtn.addEventListener('click', () => {
   clearAutoNext();
-  showdownActive = false;
   clearMudLens();
   endOverlay.classList.add('hidden');
   homeOverlay.classList.remove('hidden');
-  Object.values(engines).forEach((eng) => eng.stop());
-  activeEngine = honeycombEngine;
-  honeycombEngine.initMenuBackdrop();
+  engine.initMenuBackdrop();
+  engine.setTheme(activeTheme);
   audio.startMenuMusic();
 });
 menuBtn.addEventListener('click', () => {
   clearAutoNext();
-  showdownActive = false;
   clearMudLens();
   audio.stopMusic();
   hudEl.classList.add('hidden');
   struggleBox.classList.add('hidden');
   homeOverlay.classList.remove('hidden');
-  Object.values(engines).forEach((eng) => eng.stop());
-  activeEngine = honeycombEngine;
-  honeycombEngine.initMenuBackdrop();
+  engine.initMenuBackdrop();
+  engine.setTheme(activeTheme);
   audio.startMenuMusic();
 });
+
 function syncMuteUI(muted) {
   eqBars.classList.toggle('muted', muted);
   homeEqBars.classList.toggle('muted', muted || !audio.menuPlaying);
@@ -1071,18 +1010,11 @@ function syncMuteUI(muted) {
       : 'TAP FOR SHOW MUSIC';
 }
 
-// Tactile arcade hover & click sounds on ALL landing, games & rounds menu buttons!
 document
-  .querySelectorAll('.home-play-cta, .hub-tile-btn, .game-tile, .ema-card, .arcade-btn, .back-corner-btn, .settings-corner-btn')
+  .querySelectorAll('.home-play-cta, .hub-tile-btn, .special-mode-btn, .ema-card, .arcade-btn, .back-corner-btn, .settings-corner-btn')
   .forEach((btn) => {
-    btn.addEventListener('mouseenter', () => {
-      audio.unlock();
-      audio.playUiHover();
-    });
-    btn.addEventListener('click', () => {
-      audio.unlock();
-      audio.playUiClick();
-    });
+    btn.addEventListener('mouseenter', () => { audio.unlock(); audio.playUiHover(); });
+    btn.addEventListener('click', () => { audio.unlock(); audio.playUiClick(); });
   });
 
 homeMusicPill.addEventListener('click', () => {
@@ -1095,23 +1027,16 @@ homeMusicPill.addEventListener('click', () => {
   }
 });
 
-settingsOpenBtn.addEventListener('click', () => {
-  settingsOverlay.classList.remove('hidden');
-});
-settingsCloseBtn.addEventListener('click', () => {
-  settingsOverlay.classList.add('hidden');
-});
-settingsMuteBtn.addEventListener('click', () => {
-  syncMuteUI(audio.toggleMute());
-});
+settingsOpenBtn.addEventListener('click', () => settingsOverlay.classList.remove('hidden'));
+settingsCloseBtn.addEventListener('click', () => settingsOverlay.classList.add('hidden'));
+settingsMuteBtn.addEventListener('click', () => syncMuteUI(audio.toggleMute()));
 
-// Reliable mobile + desktop tapping directly on the Escape Pop-Up to wiggle free!
 let lastStruggleTapTs = 0;
 function onStruggleTap(e) {
   e.preventDefault();
   e.stopPropagation();
   const now = performance.now();
-  if (now - lastStruggleTapTs < 45) return; // deduplicate touchstart + pointerdown
+  if (now - lastStruggleTapTs < 45) return;
   lastStruggleTapTs = now;
   input.triggerDash();
 }
@@ -1119,22 +1044,14 @@ struggleBox.addEventListener('touchstart', onStruggleTap, { passive: false });
 struggleBox.addEventListener('pointerdown', onStruggleTap, { passive: false });
 
 peekBtn.addEventListener('click', () => input.triggerPeek());
-muteBtn.addEventListener('click', () => {
-  syncMuteUI(audio.toggleMute());
-});
+muteBtn.addEventListener('click', () => syncMuteUI(audio.toggleMute()));
 
-// Try starting Main Menu music immediately, and unlock on very first user gesture if browser blocks autoplay
 audio.startMenuMusic();
 setTimeout(() => syncMuteUI(audio.muted), 250);
 function unlockMenuAudioOnce() {
   audio.unlock();
-  const inLobby =
-    !homeOverlay.classList.contains('hidden') ||
-    !gamesOverlay.classList.contains('hidden') ||
-    !menuOverlay.classList.contains('hidden');
-  if (inLobby && !audio.menuPlaying) {
-    audio.startMenuMusic();
-  }
+  const inLobby = !homeOverlay.classList.contains('hidden') || !menuOverlay.classList.contains('hidden');
+  if (inLobby && !audio.menuPlaying) audio.startMenuMusic();
   setTimeout(() => syncMuteUI(audio.muted), 150);
   window.removeEventListener('pointerdown', unlockMenuAudioOnce);
   window.removeEventListener('keydown', unlockMenuAudioOnce);
@@ -1146,9 +1063,7 @@ window.addEventListener('resize', updateOrientationPrompt);
 window.addEventListener('orientationchange', () => setTimeout(updateOrientationPrompt, 140));
 document.addEventListener('fullscreenchange', () => setTimeout(updateOrientationPrompt, 80));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(updateOrientationPrompt, 80));
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', updateOrientationPrompt);
-}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', updateOrientationPrompt);
 updateOrientationPrompt();
 
 let lastTime = performance.now();
@@ -1157,10 +1072,10 @@ function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
 
-  if (activeEngine && activeEngine.running) {
+  if (engine.running) {
     input.update(dt);
-    activeEngine.update(dt, input);
-    activeEngine.render();
+    engine.update(dt, input);
+    engine.render();
   }
   if (previewRenderer && previewAvatar && !costumesOverlay.classList.contains('hidden')) {
     previewAvatar.root.rotation.y += dt * 1.15;
