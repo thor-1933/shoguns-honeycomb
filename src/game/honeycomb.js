@@ -37,10 +37,23 @@ export function hexVertex(cx, cz, i, hexR = DEFAULT_HEX_R) {
   };
 }
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
  * Generates a solvable, loop-rich Shogun's Honeycomb Maze!
+ * Pass an integer `seed` for deterministic Daily Seeded Mazes!
  */
-export function generateHoneycombMaze(radius = 2, hexR = DEFAULT_HEX_R, extraLoopChance = 0.16) {
+export function generateHoneycombMaze(radius = 2, hexR = DEFAULT_HEX_R, extraLoopChance = 0.16, seed = null) {
+  const rand = seed !== null && seed !== undefined ? mulberry32(Number(seed) || 1) : Math.random;
   const cells = new Map();
   const cellList = [];
 
@@ -95,12 +108,12 @@ export function generateHoneycombMaze(radius = 2, hexR = DEFAULT_HEX_R, extraLoo
     }
   }
   const chosenExit =
-    exitCandidates[Math.floor(Math.random() * exitCandidates.length)] || {
+    exitCandidates[Math.floor(rand() * exitCandidates.length)] || {
       cell: cells.get(hexKey(0, -radius)),
       outerDirs: [4],
     };
   const exitCell = chosenExit.cell;
-  const exitDir = chosenExit.outerDirs[Math.floor(Math.random() * chosenExit.outerDirs.length)];
+  const exitDir = chosenExit.outerDirs[Math.floor(rand() * chosenExit.outerDirs.length)];
 
   const visited = new Set([startCell.key]);
   const stack = [startCell];
@@ -114,7 +127,7 @@ export function generateHoneycombMaze(radius = 2, hexR = DEFAULT_HEX_R, extraLoo
     }
 
     if (unvisitedDirs.length > 0) {
-      const d = unvisitedDirs[Math.floor(Math.random() * unvisitedDirs.length)];
+      const d = unvisitedDirs[Math.floor(rand() * unvisitedDirs.length)];
       const nb = curr.neighbors[d];
       curr.edges[d] = 'open';
       nb.edges[(d + 3) % 6] = 'open';
@@ -129,7 +142,7 @@ export function generateHoneycombMaze(radius = 2, hexR = DEFAULT_HEX_R, extraLoo
   for (const c of cellList) {
     for (let d = 0; d < 3; d++) {
       const nb = c.neighbors[d];
-      if (nb && c.edges[d] === 'wall' && Math.random() < extraLoopChance) {
+      if (nb && c.edges[d] === 'wall' && rand() < extraLoopChance) {
         c.edges[d] = 'open';
         nb.edges[(d + 3) % 6] = 'open';
       }
@@ -149,7 +162,10 @@ export function generateHoneycombMaze(radius = 2, hexR = DEFAULT_HEX_R, extraLoo
       }
     }
   }
-  outerCandidates.sort(() => Math.random() - 0.5);
+  for (let i = outerCandidates.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [outerCandidates[i], outerCandidates[j]] = [outerCandidates[j], outerCandidates[i]];
+  }
   const mudDoorCount = radius === 2 ? 5 : 8;
   for (let i = 0; i < Math.min(mudDoorCount, outerCandidates.length); i++) {
     const pick = outerCandidates[i];
