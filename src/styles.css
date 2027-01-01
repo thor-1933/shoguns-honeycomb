@@ -2962,3 +2962,223 @@ body.is-touch .tv-topbar .cam-btn {
     padding: 6px 8px;
   }
 }
+
+/* 100-LEVEL CAMPAIGN HUB + IMPROVISED SHOP & 3D CUSTOMIZER */
+.campaign-hub-box {
+  background: linear-gradient(180deg, #fff5dc, #f5e1b5);
+  border: 3px solid #7a411a;
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 0 #5c2d0e;
+}
+
+.campaign-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.campaign-chapter-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #c81d25;
+  color: #fff8c4;
+}
+
+.campaign-unlocked-text {
+  font-family: 'Bangers', 'Fredoka', sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+  color: #4a1c04;
+}
+
+.campaign-prog-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #d9be8b;
+  border: 2px solid #7a411a;
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+
+.campaign-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #ffd238, #e63946);
+  transition: width 0.25s ease;
+}
+
+.campaign-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lv-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff9ec;
+  border: 2.5px solid #7a411a;
+  border-radius: 12px;
+  padding: 3px 5px;
+}
+
+.lv-step-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid #5c2b04;
+  background: #ffdf5e;
+  color: #4a1504;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.lv-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.lv-curr-pill {
+  min-width: 52px;
+  text-align: center;
+  font-family: 'Bangers', 'Fredoka', sans-serif;
+  font-size: 1.05rem;
+  color: #4a1504;
+}
+
+.campaign-go-btn {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 1.15rem;
+}
+
+.compact-daily {
+  padding: 6px 10px;
+  min-width: 96px;
+}
+
+.compact-daily strong {
+  font-size: 0.96rem;
+}
+
+/* Shop Pip Bars & Icon Badges */
+.shop-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid #5c2b04;
+  background: #ffeb99;
+}
+
+.shop-icon-badge svg {
+  width: 22px;
+  height: 22px;
+}
+
+.shop-pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.shop-pip {
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: #dcc59b;
+  border: 1px solid #8a6434;
+}
+
+.shop-pip.filled {
+  background: #16a34a;
+  border-color: #0b4a22;
+}
+
+.theme-swatch-bar {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.theme-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #4a1c04;
+}
+
+/* Improvised 3D Customizer Preview Actions & Presets */
+.avatar-drag-hint {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #7a4b1f;
+  margin-top: -2px;
+}
+
+.avatar-preview-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  justify-content: center;
+}
+
+.preset-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.preset-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #7a411a;
+  background: #fff8e6;
+  color: #4a1c04;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.preset-pill.active {
+  background: #ffd238;
+  border-color: #4a1504;
+}
+
+.preset-pill.locked {
+  opacity: 0.6;
+}
+
+@media (max-height: 520px) {
+  .campaign-hub-box {
+    padding: 6px 10px;
+    margin-bottom: 6px;
+  }
+  .campaign-prog-track {
+    height: 7px;
+    margin-bottom: 5px;
+  }
+  .campaign-go-btn {
+    padding: 5px 10px;
+    font-size: 0.98rem;
+  }
+}
