@@ -312,7 +312,19 @@ export function createContestantModel(appearance = DEFAULT_APPEARANCE) {
   const legL = makeLeg(-1);
   const legR = makeLeg(1);
 
-  return { root, body, torso, head, armL, armR, legL, legR, tailL, tailR };
+  return {
+    root,
+    body,
+    torso,
+    head,
+    armL,
+    armR,
+    legL,
+    legR,
+    tailL,
+    tailR,
+    limbs: { leftLeg: legL.hip, rightLeg: legR.hip, leftArm: armL.shoulder, rightArm: armR.shoulder },
+  };
 }
 
 /**
@@ -523,13 +535,23 @@ export function createGuardModel() {
   const legL = makeLeg(-1);
   const legR = makeLeg(1);
 
-  return { root, body, torso, head, armL, armR, legL, legR };
+  return {
+    root,
+    body,
+    torso,
+    head,
+    armL,
+    armR,
+    legL,
+    legR,
+    limbs: { leftLeg: legL.hip, rightLeg: legR.hip, leftArm: armL.shoulder, rightArm: armR.shoulder },
+  };
 }
 
 /**
  * Scenic Japanese Castle Pagoda, festival banners, and clouds.
  */
-export function createCastleBackdrop(arenaRadius) {
+export function createCastleBackdrop(arenaRadius = 18) {
   const g = new THREE.Group();
   const castleZ = -(arenaRadius + 16);
   const whiteWall = m(0xf7f2e6, 0.8);
